@@ -1,0 +1,2479 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام شعبة القدرة - فرع اتصالات حمص</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', Tahoma, Arial, sans-serif; background: #f1f5f9; }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #fff !important; }
+      .print-area { box-shadow: none !important; border: none !important; margin: 0 !important; width: 100% !important; }
+    }
+    .tab-active { background: #0f766e; color: #fff; font-weight: 700; }
+    .scroll-thin::-webkit-scrollbar { height: 6px; width: 6px; }
+    .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  </style>
+</head>
+<body class="text-slate-800">
+
+<!-- Top Bar -->
+<header class="no-print bg-teal-900 text-white shadow-md sticky top-0 z-30">
+  <div class="flex items-center justify-between px-4 py-3">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded bg-teal-800 hover:bg-teal-700">☰</button>
+      <div class="w-10 h-10 rounded-full bg-white text-teal-900 flex items-center justify-center font-extrabold text-lg shadow">⚡</div>
+      <div>
+        <h1 class="font-extrabold text-base sm:text-lg leading-tight">الشركة السورية للاتصالات – فرع اتصالات حمص</h1>
+        <p class="text-xs text-teal-200">نظام إدارة أعمال شعبة القدرة والمراكز والوحدات</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button onclick="switchView('dashboard')" class="relative bg-teal-800 hover:bg-teal-700 px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1" title="إشعارات تعبئة المازوت">
+        <span>🔔</span>
+        <span id="headerNotifBadge" class="bg-amber-500 text-slate-950 font-extrabold text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+      </button>
+      <div class="hidden md:flex items-center gap-2 bg-teal-800 px-3 py-1.5 rounded-lg text-xs">
+        <span>المركز المختار:</span>
+        <select id="globalCenterSelect" onchange="changeGlobalCenter(this.value)" class="bg-teal-950 text-white border border-teal-600 rounded px-2 py-1 font-bold outline-none max-w-[180px]"></select>
+      </div>
+      <div class="flex items-center gap-2 bg-teal-800 px-3 py-1.5 rounded-lg text-xs">
+        <span class="hidden sm:inline">الدور:</span>
+        <select id="roleSelect" onchange="changeRole(this.value)" class="bg-teal-950 text-white border border-teal-600 rounded px-2 py-1 outline-none">
+          <option value="admin">رئيس شعبة القدرة (الفرع)</option>
+          <option value="head">رئيس المركز</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="flex min-h-[calc(100vh-64px)]">
+  <!-- Right Sidebar (القائمة الجانبية على اليمين) -->
+  <aside id="sidebar" class="no-print fixed lg:static inset-y-0 right-0 z-20 w-72 bg-white border-l border-slate-200 shadow-sm transform translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between">
+    <div class="p-3 space-y-1 overflow-y-auto scroll-thin">
+      <div class="text-[11px] font-bold text-slate-400 px-3 py-1">القائمة الرئيسية</div>
+      <button onclick="switchView('dashboard')" data-view="dashboard" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition tab-active">
+        <span class="flex items-center gap-2.5"><span>📊</span><span>الشاشة الرئيسية (الإحصائيات)</span></span>
+        <span id="sidebarNotifBadge" class="hidden bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+      </button>
+
+      <!-- بند الوحدات والمراكز القابل للبحث -->
+      <button onclick="switchView('centersDirectory')" data-view="centersDirectory" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+        <span class="flex items-center gap-2.5"><span>🏢</span><span>الوحدات والمراكز</span></span>
+        <span id="sidebarCentersBadge" class="bg-teal-100 text-teal-800 text-[10px] px-2 py-0.5 rounded-full font-bold">92</span>
+      </button>
+      <!-- بحث سريع داخل القائمة الجانبية -->
+      <div class="px-2 pb-1">
+        <input id="sidebarQuickSearch" type="text" oninput="handleSidebarQuickSearch(this.value)" placeholder="🔍 بحث سريع عن مركز أو وحدة..." class="w-full text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-slate-50 focus:bg-white focus:border-teal-600 outline-none" />
+        <div id="sidebarQuickResults" class="hidden mt-1 max-h-44 overflow-y-auto border border-slate-200 rounded-lg bg-white shadow-md divide-y divide-slate-100 text-xs"></div>
+      </div>
+
+      <button onclick="switchView('dailyLog')" data-view="dailyLog" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+        <span>📅</span><span>السجل الشهري اليومي</span>
+      </button>
+      <button onclick="switchView('calibration')" data-view="calibration" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+        <span>⏱️</span><span>تجارب المعايرة (3 أوقات)</span>
+      </button>
+      <button onclick="switchView('fuelReceipt')" data-view="fuelReceipt" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+        <span>⛽</span><span>استلام المحروقات والإيصالات</span>
+      </button>
+      <button onclick="switchView('assets')" data-view="assets" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+        <span>🔋</span><span>ملاك المركز والطاقة الشمسية</span>
+      </button>
+      <button onclick="switchView('maintenance')" data-view="maintenance" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+        <span>🛠️</span><span>الصيانة والزيوت والطلبات</span>
+      </button>
+
+      <div class="border-t border-slate-100 my-2 pt-2">
+        <div class="text-[11px] font-bold text-slate-400 px-3 py-1">التقارير والتخصيص</div>
+        <button onclick="switchView('reports')" data-view="reports" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+          <span>📑</span><span>التقارير (مركز / جميع المراكز)</span>
+        </button>
+        <button onclick="switchView('settings')" data-view="settings" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm hover:bg-teal-50 transition">
+          <span>⚙️</span><span>تعديل الخيارات والإعدادات</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-500">
+      <div class="font-bold text-slate-700">فرع اتصالات حمص</div>
+      <div>إجمالي المراكز والوحدات: <span id="totalCentersCount" class="font-bold text-teal-700"></span></div>
+      <div class="mt-1 text-[11px] text-emerald-700">● حفظ تلقائي بالمتصفح مفعّل</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-4 sm:p-6 overflow-x-hidden">
+    <!-- Mobile center selector -->
+    <div class="no-print md:hidden mb-4 bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex items-center justify-between gap-2">
+      <span class="text-xs font-bold text-slate-600 shrink-0">المركز الحالي:</span>
+      <select id="mobileCenterSelect" onchange="changeGlobalCenter(this.value)" class="border border-slate-300 rounded px-2 py-1 text-xs font-bold flex-1"></select>
+    </div>
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">لوحة الإحصائيات الرئيسية – شعبة القدرة</h2>
+          <p class="text-xs text-slate-500">ملخص فوري لحركة المحروقات، الإشعارات، الصيانة، وحالة الإعفاء من التقنين لكافة مراكز حمص</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="switchView('centersDirectory')" class="bg-white hover:bg-slate-50 border border-teal-600 text-teal-800 px-3 py-2 rounded-lg text-xs font-bold">🏢 تصفح المراكز (92)</button>
+          <button onclick="switchView('reports')" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm">📑 استخراج التقارير</button>
+        </div>
+      </div>
+
+      <!-- إشعارات تعبئة المازوت (جديد) -->
+      <div id="fuelNotificationsPanel" class="bg-white rounded-xl p-4 border border-amber-300 shadow-sm space-y-2.5"></div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl p-4 border-r-4 border-amber-500 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">كمية المحروقات المصروفة يومياً</span>
+            <span class="bg-amber-100 text-amber-700 text-xs px-2 py-0.5 rounded-full font-bold">اليوم</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiDailyFuel" class="text-2xl font-extrabold text-slate-800">0</span>
+            <span class="text-xs text-slate-500 font-bold">لتر مازوت</span>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-500 flex justify-between">
+            <span>المركز المختار (<span class="currentCenterName font-bold"></span>):</span>
+            <span id="kpiCenterDailyFuel" class="font-bold text-amber-700">0 لتر</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border-r-4 border-teal-600 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">كمية المحروقات المصروفة شهرياً</span>
+            <span class="bg-teal-100 text-teal-700 text-xs px-2 py-0.5 rounded-full font-bold">الشهر الحالي</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiMonthlyFuel" class="text-2xl font-extrabold text-slate-800">0</span>
+            <span class="text-xs text-slate-500 font-bold">لتر مازوت</span>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-500 flex justify-between">
+            <span>المركز المختار:</span>
+            <span id="kpiCenterMonthlyFuel" class="font-bold text-teal-700">0 لتر</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border-r-4 border-blue-600 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">الرصيد المتبقي بالمراكز</span>
+            <span class="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full font-bold">مخزون</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiTotalStock" class="text-2xl font-extrabold text-slate-800">0</span>
+            <span class="text-xs text-slate-500 font-bold">لتر</span>
+          </div>
+          <div class="mt-2 text-[11px] text-rose-600 font-bold" id="kpiLowStockAlert"></div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 border-r-4 border-emerald-600 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500">إحصائيات المراكز والوحدات</span>
+            <span class="bg-emerald-100 text-emerald-700 text-xs px-2 py-0.5 rounded-full font-bold">الجاهزية</span>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiInServiceCount" class="text-2xl font-extrabold text-slate-800">0</span>
+            <span class="text-xs text-slate-500 font-bold">بالخدمة</span>
+          </div>
+          <div class="mt-2 text-[11px] text-slate-600 flex justify-between">
+            <span>معفاة من التقنين: <strong id="kpiExemptCount" class="text-emerald-700">0</strong></span>
+            <span>خارج الخدمة: <strong id="kpiOutCount" class="text-rose-600">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts & Exempt Notes Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">أعلى 12 مركزاً في صرف المحروقات (لتر)</h3>
+            <div class="flex gap-2 text-xs">
+              <button onclick="renderChart('daily')" id="btnChartDaily" class="px-3 py-1 rounded bg-teal-700 text-white font-bold">يومي</button>
+              <button onclick="renderChart('monthly')" id="btnChartMonthly" class="px-3 py-1 rounded bg-slate-100 text-slate-700 font-bold">شهري</button>
+            </div>
+          </div>
+          <div id="fuelChartBars" class="space-y-3"></div>
+        </div>
+
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-800 text-sm">⚡ المراكز المعفاة والملاحظات الهامة</h3>
+            <button onclick="switchView('centersDirectory')" class="text-xs text-teal-700 font-bold hover:underline">عرض الكل</button>
+          </div>
+          <div id="exemptNotesList" class="space-y-2.5 overflow-y-auto max-h-80 text-xs scroll-thin"></div>
+        </div>
+      </div>
+
+      <!-- Quick Action & Alerts Table -->
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-slate-800 text-sm">جدول جميع المراكز والوحدات (<span id="dashTableCount"></span>)</h3>
+          <input id="dashTableSearch" type="text" oninput="renderDashboardTable()" placeholder="🔍 فلترة سريعة بالاسم أو الحالة..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs w-64 outline-none focus:border-teal-600">
+        </div>
+        <div class="overflow-x-auto max-h-96 scroll-thin">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead class="sticky top-0 bg-slate-100 z-10">
+              <tr class="text-slate-700 border-b border-slate-200">
+                <th class="p-2.5">#</th>
+                <th class="p-2.5">المركز / الوحدة</th>
+                <th class="p-2.5">الحالة</th>
+                <th class="p-2.5">المحركات</th>
+                <th class="p-2.5">الطاقة الشمسية</th>
+                <th class="p-2.5">الصرف اليومي</th>
+                <th class="p-2.5">الصرف الشهري</th>
+                <th class="p-2.5">الرصيد الحالي</th>
+                <th class="p-2.5">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="dashboardCentersTable" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1B: CENTERS & UNITS DIRECTORY (SEARCHABLE) ==================== -->
+    <section id="view-centersDirectory" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">دليل الوحدات والمراكز – فرع اتصالات حمص</h2>
+          <p class="text-xs text-slate-500">ابحث عن أي مركز أو وحدة لعرض كامل ملاكه وبياناته، أو اختره للعمل على سجلاته</p>
+        </div>
+        <button onclick="openAddCenterModal()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">+ إضافة مركز / وحدة جديدة</button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap gap-3 items-center">
+          <div class="relative flex-1 min-w-[240px]">
+            <input id="dirSearchInput" type="text" oninput="renderCentersDirectory()" placeholder="🔍 اكتب اسم المركز أو الوحدة (مثلاً: القوتلي، تلكلخ، صدد، اكراد، انتراكوم...)" class="w-full border-2 border-slate-200 focus:border-teal-600 rounded-xl px-4 py-2.5 text-sm outline-none">
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="setDirFilter('all')" data-dirfilter="all" class="dir-filter-btn px-3 py-2 rounded-lg font-bold bg-teal-700 text-white">الكل (<span id="cntAll"></span>)</button>
+            <button onclick="setDirFilter('active')" data-dirfilter="active" class="dir-filter-btn px-3 py-2 rounded-lg font-bold bg-slate-100 text-slate-700">بالخدمة (<span id="cntActive"></span>)</button>
+            <button onclick="setDirFilter('solar')" data-dirfilter="solar" class="dir-filter-btn px-3 py-2 rounded-lg font-bold bg-slate-100 text-slate-700">طاقة شمسية (<span id="cntSolar"></span>)</button>
+            <button onclick="setDirFilter('exempt')" data-dirfilter="exempt" class="dir-filter-btn px-3 py-2 rounded-lg font-bold bg-slate-100 text-slate-700">معفى تقنين (<span id="cntExempt"></span>)</button>
+            <button onclick="setDirFilter('out')" data-dirfilter="out" class="dir-filter-btn px-3 py-2 rounded-lg font-bold bg-slate-100 text-slate-700">خارج الخدمة / مسروق (<span id="cntOut"></span>)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Master-Detail Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <!-- Search Results List -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col max-h-[680px]">
+          <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 text-xs font-bold text-slate-600 flex justify-between">
+            <span>نتائج البحث</span>
+            <span id="dirMatchCount" class="text-teal-700"></span>
+          </div>
+          <div id="dirCentersList" class="divide-y divide-slate-100 overflow-y-auto scroll-thin flex-1"></div>
+        </div>
+
+        <!-- Selected Center Full Details -->
+        <div id="dirCenterDetail" class="lg:col-span-2 bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: DAILY/MONTHLY LOG ==================== -->
+    <section id="view-dailyLog" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">السجل الشهري اليومي – مركز <span class="currentCenterName text-teal-700"></span></h2>
+          <p class="text-xs text-slate-500">يتم جلب المحرك تلقائياً من ملاك المركز، ويُحسب المصروف من فرق (مازوت بداية اليوم - مازوت نهاية اليوم)</p>
+        </div>
+        <button onclick="openAddLogModal()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">+ إضافة سجل يوم جديد</button>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-amber-900">حالة التقنين والإعفاء للمركز:</span>
+          <span id="logExemptionBadge" class="px-2 py-0.5 rounded font-bold"></span>
+          <span id="logExemptionNote" class="text-amber-800"></span>
+        </div>
+        <button onclick="openEditExemptionModal()" class="bg-white border border-amber-300 text-amber-900 px-3 py-1 rounded font-bold hover:bg-amber-100">✏️ تعديل ملاحظة التقنين</button>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto scroll-thin">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="bg-teal-900 text-white">
+                <th class="p-2.5">اليوم</th>
+                <th class="p-2.5">التاريخ</th>
+                <th class="p-2.5">المحرك (تلقائي)</th>
+                <th class="p-2.5">العداد بداية اليوم</th>
+                <th class="p-2.5">العداد نهاية اليوم</th>
+                <th class="p-2.5">ساعات العمل</th>
+                <th class="p-2.5">مازوت بداية اليوم</th>
+                <th class="p-2.5">مازوت نهاية اليوم</th>
+                <th class="p-2.5">المصروف (لتر)</th>
+                <th class="p-2.5">مواد الصيانة / الزيت</th>
+                <th class="p-2.5">المناوب</th>
+                <th class="p-2.5">تعديل</th>
+              </tr>
+            </thead>
+            <tbody id="dailyLogTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: CALIBRATION ==================== -->
+    <section id="view-calibration" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">تجربة المعايرة – مركز <span class="currentCenterName text-teal-700"></span></h2>
+          <p class="text-xs text-slate-500">تعبئة المعايرة في 3 أوقات مختلفة من اليوم (أو أكثر بمرونة) مع الحمولة المطبقة وقراءة الاستهلاك</p>
+        </div>
+        <button onclick="openCalibrationModal()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">+ إضافة تجربة معايرة</button>
+      </div>
+
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto scroll-thin">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-800 text-white">
+                <th class="p-3">نوع المحرك واستطاعته</th>
+                <th class="p-3">تاريخ التجربة</th>
+                <th class="p-3">وقت إجراء التجربة (الفترة)</th>
+                <th class="p-3">الحمل المطبق (فازات)</th>
+                <th class="p-3">مدة التجربة</th>
+                <th class="p-3">الكمية المستهلكة (لتر)</th>
+                <th class="p-3">الملاحظات</th>
+                <th class="p-3">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="calibrationTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: FUEL RECEIPT ==================== -->
+    <section id="view-fuelReceipt" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">استلام المحروقات – مركز <span class="currentCenterName text-teal-700"></span></h2>
+          <p class="text-xs text-slate-500">عند تعبئة الاستمارة يُضاف الرصيد تلقائياً ويصل إشعار فوري إلى الشاشة الرئيسية، ويمكن تعديل الإيصالات لاحقاً</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Form -->
+        <form onsubmit="submitFuelReceipt(event)" class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-4 text-xs">
+          <h3 class="font-bold text-sm text-teal-900 border-b pb-2">تسجيل كمية مازوت مستلمة جديدة (استمارة رئيس المركز)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold mb-1">التاريخ</label>
+              <input id="recDate" type="date" required class="w-full border rounded-lg px-3 py-2" value="2026-12-22">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">الكمية المستلمة (لتر)</label>
+              <input id="recQty" type="number" required min="1" placeholder="مثال: 1000" class="w-full border rounded-lg px-3 py-2" value="1000">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">اسم الكازية المكلفة (قابل للتعديل)</label>
+              <input id="recStation" list="stationsList" required placeholder="اختر أو اكتب اسم الكازية" class="w-full border rounded-lg px-3 py-2" value="كازية فهد الندى">
+              <datalist id="stationsList"></datalist>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">اسم السائق (قابل للتعديل)</label>
+              <input id="recDriver" list="driversList" required placeholder="اسم السائق" class="w-full border rounded-lg px-3 py-2" value="حيدر العلي">
+              <datalist id="driversList"></datalist>
+            </div>
+            <div>
+              <label class="block font-bold mb-1">رقم لوحة الصهريج</label>
+              <input id="recPlate" type="text" required class="w-full border rounded-lg px-3 py-2" value="299768">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">نوع المادة</label>
+              <input id="recType" type="text" class="w-full border rounded-lg px-3 py-2" value="مازوت سوري">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">مسؤول القدرة</label>
+              <input id="recPowerOfficer" type="text" class="w-full border rounded-lg px-3 py-2" value="علي السيد">
+            </div>
+            <div>
+              <label class="block font-bold mb-1">رئيس المركز</label>
+              <input id="recHead" type="text" class="w-full border rounded-lg px-3 py-2" value="إياد الحاج">
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white py-2.5 rounded-lg font-bold text-sm shadow">💾 حفظ + إرسال إشعار للشاشة الرئيسية + معاينة الإيصال</button>
+        </form>
+
+        <!-- Receipts History (Editable) -->
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between border-b pb-2">
+            <h3 class="font-bold text-sm text-slate-800">سجل إيصالات الاستلام للمركز (قابل للتعديل)</h3>
+            <span class="text-[11px] text-slate-500">تعديل الكمية يحدّث الرصيد تلقائياً</span>
+          </div>
+          <div id="receiptsHistoryList" class="space-y-2 text-xs max-h-96 overflow-y-auto scroll-thin"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: ASSETS & SOLAR ==================== -->
+    <section id="view-assets" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">ملاك المركز والتجهيزات – <span class="currentCenterName text-teal-700"></span></h2>
+          <p class="text-xs text-slate-500">المحركات، منظومة الطاقة الشمسية، المقومات، البطاريات، وحالة الإعفاء من التقنين — جميعها قابلة للتعديل</p>
+        </div>
+        <button onclick="saveAssetsChanges()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">💾 حفظ كافة تعديلات الملاك</button>
+      </div>
+
+      <div id="assetsEditorContainer" class="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs"></div>
+    </section>
+
+    <!-- ==================== VIEW 6: MAINTENANCE ==================== -->
+    <section id="view-maintenance" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">الصيانة الدورية والزيوت والصيانة الإضافية</h2>
+          <p class="text-xs text-slate-500">ضبط الزيوت، طلبات الشراء والإصلاح (نموذج فـ)، محاضر الاستلام الفني، ومحاضر التركيب والتنسيق</p>
+        </div>
+        <button onclick="openMaintenanceModal()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">+ طلب شراء / إصلاح جديد</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="font-bold text-slate-500">حالة الزيت – محرك المركز الحالي</div>
+          <div class="text-lg font-extrabold text-teal-800 mt-1">185 / 250 ساعة</div>
+          <div class="w-full bg-slate-100 h-2 rounded-full mt-2 overflow-hidden">
+            <div class="bg-teal-600 h-2" style="width: 74%"></div>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-2">متبقي 65 ساعة لموعد تبديل الزيت والفلتر</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+          <div class="font-bold text-slate-500">رصيد الزيوت بالمركز</div>
+          <div class="text-lg font-extrabold text-slate-800 mt-1">40 لتر (15W40)</div>
+          <div class="text-[11px] text-emerald-700 mt-2">✓ متوفر لتبديلتين قادمتين</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div class="font-bold text-slate-500">نماذج الاستلام الرسمية</div>
+          <div class="flex gap-2 mt-2">
+            <button onclick="printOfficialDoc('techAccept')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded font-bold">📄 محضر استلام فني</button>
+            <button onclick="printOfficialDoc('installScrap')" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded font-bold">📄 محضر تركيب وتنسيق</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200">
+        <h3 class="font-bold text-sm text-slate-800 mb-3">طلبات الصيانة الإضافية والشراء والإصلاح (مسار نموذج فـ)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b">
+                <th class="p-2.5">رقم الطلب</th>
+                <th class="p-2.5">المركز</th>
+                <th class="p-2.5">النوع</th>
+                <th class="p-2.5">بيان المواد / الأعمال</th>
+                <th class="p-2.5">القيمة التقديرية</th>
+                <th class="p-2.5">المرحلة الحالية (قابل للتعديل)</th>
+                <th class="p-2.5">معاينة النموذج</th>
+              </tr>
+            </thead>
+            <tbody id="maintenanceTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 7: REPORTS ==================== -->
+    <section id="view-reports" class="view-section hidden space-y-5">
+      <div class="no-print flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">مركز التقارير الشامل (لكل مركز ولجميع المراكز)</h2>
+          <p class="text-xs text-slate-500">اختر نطاق التقرير، خصّص الأعمدة والترويسة بمرونة، ثم اطبع أو صدّر إلى Excel</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="exportReportCSV()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">📥 تصدير Excel (CSV)</button>
+          <button onclick="window.print()" class="bg-teal-700 hover:bg-teal-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow">🖨️ طباعة التقرير / PDF</button>
+        </div>
+      </div>
+
+      <div class="no-print bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-4 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div>
+            <label class="block font-bold mb-1">نطاق التقرير</label>
+            <select id="reportScope" onchange="renderReportPreview()" class="w-full border rounded-lg px-3 py-2 font-bold bg-slate-50">
+              <option value="single">تقرير خاص بمركز محدد</option>
+              <option value="all">تقرير تجميعي لجميع المراكز</option>
+            </select>
+          </div>
+          <div id="reportCenterWrap">
+            <label class="block font-bold mb-1">اختر المركز</label>
+            <select id="reportCenterSelect" onchange="renderReportPreview()" class="w-full border rounded-lg px-3 py-2 font-bold"></select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">نوع التقرير</label>
+            <select id="reportType" onchange="renderReportPreview()" class="w-full border rounded-lg px-3 py-2 font-bold">
+              <option value="dieselAndCalib">جرد مادة المازوت الشهري + المعايرة</option>
+              <option value="fuelSummary">استهلاك المحروقات (اليومي والشهري)</option>
+              <option value="exemptions">حالة الإعفاء من التقنين والملاحظات</option>
+              <option value="solarAssets">ملاك المحركات والطاقة الشمسية والبطاريات</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">ترويسة الشهر / الفترة (قابلة للتعديل)</label>
+            <input id="reportPeriodTitle" oninput="renderReportPreview()" type="text" class="w-full border rounded-lg px-3 py-2" value="شهر كانون الأول لعام 2026">
+          </div>
+        </div>
+
+        <div class="border-t pt-3 flex flex-wrap items-center gap-4">
+          <span class="font-bold text-slate-600">تخصيص إظهار الخيارات بالتقرير:</span>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="optShowHeader" checked onchange="renderReportPreview()"> الترويسة الرسمية</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="optShowCalib" checked onchange="renderReportPreview()"> جدول تجارب المعايرة</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="optShowNotes" checked onchange="renderReportPreview()"> ملاحظات الإعفاء من التقنين</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="optShowSign" checked onchange="renderReportPreview()"> خانات التوقيع واللجنة</label>
+        </div>
+      </div>
+
+      <div id="reportPreviewArea" class="print-area bg-white rounded-xl p-6 shadow-sm border border-slate-200 text-xs"></div>
+    </section>
+
+    <!-- ==================== VIEW 8: SETTINGS ==================== -->
+    <section id="view-settings" class="view-section hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-800">إدارة وتعديل الخيارات والإعدادات (مرونة كاملة)</h2>
+          <p class="text-xs text-slate-500">تعديل القوائم المنسدلة (كازيات، سائقين، أنواع بطاريات، مواد صيانة، شركات محركات) أو استعادة البيانات</p>
+        </div>
+        <button onclick="resetToDefaultData()" class="bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 px-3 py-2 rounded-lg text-xs font-bold">🔄 استعادة البيانات الأصلية للمراكز</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs" id="settingsListsGrid"></div>
+    </section>
+  </main>
+</div>
+
+<!-- ==================== MODAL (Dynamic) ==================== -->
+<div id="appModal" class="no-print fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+    <div class="flex items-center justify-between border-b pb-2">
+      <h3 id="modalTitle" class="font-extrabold text-base text-slate-800"></h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+    </div>
+    <div id="modalBody" class="text-xs space-y-3"></div>
+  </div>
+</div>
+
+<!-- Printable Receipt / Form Modal -->
+<div id="printDocModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+  <div class="bg-white rounded-xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 shadow-2xl print-area">
+    <div class="no-print flex justify-between items-center border-b pb-3 mb-4">
+      <span class="font-bold text-sm text-teal-800">معاينة النموذج الرسمي للطباعة</span>
+      <div class="flex gap-2">
+        <button onclick="window.print()" class="bg-teal-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold">🖨️ طباعة</button>
+        <button onclick="document.getElementById('printDocModal').classList.add('hidden');document.getElementById('printDocModal').classList.remove('flex')" class="bg-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold">إغلاق</button>
+      </div>
+    </div>
+    <div id="printDocContent" class="text-xs"></div>
+  </div>
+</div>
+
+<script>
+// ==================== HELPER BUILDER FOR ALL 92 CENTERS & UNITS ====================
+function mkC(id, name, opts = {}) {
+  const status = opts.status || 'بالخدمة';
+  const out = status !== 'بالخدمة';
+  return {
+    id, name,
+    type: opts.type || 'مركز اتصالات',
+    status,
+    transformer: opts.tr || '100 kVA',
+    lightning: opts.lg || 'غير محدد',
+    exempt: opts.ex || false,
+    exemptHours: opts.exH || (opts.ex ? '24 ساعة' : '0 ساعة'),
+    exemptNote: opts.exN || (out ? status : (opts.solar ? 'يعتمد على منظومة الطاقة الشمسية والمحرك' : 'تغذية عبر الشبكة والمحرك')),
+    engines: opts.eng || [],
+    rectifiers: opts.rect || 'لا يوجد',
+    batteries: {
+      count: opts.batC || 0,
+      type: opts.batT || 'لا يوجد',
+      condition: opts.batCond || (out ? 'خارج الخدمة' : 'جيدة')
+    },
+    solar: {
+      hasSolar: !!opts.solar,
+      panels: opts.panels || 0,
+      panelWatt: opts.panelW || (opts.solar ? 550 : 0),
+      phase: opts.solarPhase || (opts.solar ? '3 فاز' : 'لا يوجد'),
+      inverter: opts.solarInfo || (opts.solar ? 'نظام شمسي' : 'لا يوجد'),
+      solarBatteries: opts.solarBat || '0'
+    },
+    ups: opts.ups || 'لا يوجد',
+    converters: opts.conv || 'لا يوجد',
+    stabilizer: opts.stab || 'لا يوجد',
+    notes: opts.notes || '',
+    fuel: {
+      startMonth: opts.fStart ?? (out ? 0 : 600),
+      received: opts.fRec ?? 0,
+      dailyUsed: opts.fDay ?? (out ? 0 : 20),
+      monthlyUsed: opts.fMon ?? (out ? 0 : 520),
+      currentStock: opts.fStock ?? (out ? 0 : 350)
+    },
+    logs: opts.logs || [],
+    calibrations: opts.calibrations || [],
+    receipts: opts.receipts || [],
+    intercomStations: opts.intercomStations || null
+  };
+}
+
+// محطات انتراكوم PMP (ورقة 89)
+const INTERCOM_STATIONS = [
+  ['عام', 'الخالدية', 2, 0], ['عام', 'مطربا', 1, 0], ['عام', 'الحمام', 4, 0], ['عام', 'الجنطلية', 3, 0], ['عام', 'المسعودية', 2, 0],
+  ['القصير', 'هيت', 3, 0], ['القصير', 'البويضة', 1, 0], ['القصير', 'غوغران', 1, 0], ['القصير', 'البراك', 1, 0], ['القصير', 'تل النبي مندو', 1, 0],
+  ['القصير', 'الجوادية', 2, 0], ['القصير', 'اكوم', 0, 1], ['القصير', 'جبل الحبلى', 0, 1], ['القصير', 'بويضة سلمية', 2, 0],
+  ['القصير', 'تل عداي', 0, 3], ['القصير', 'ابو العلايا', 0, 2], ['القصير', 'خطملو', 2, 0], ['القصير', 'المشيرفة قبلي', 2, 0],
+  ['القصير', 'ام التينة', 6, 0], ['القصير', 'الشنداقية', 1, 0],
+  ['المخرم', 'هبرة غربية', 2, 0], ['المخرم', 'السنكري', 0, 2], ['المخرم', 'ام السرج الشمالي', 4, 0], ['المخرم', 'ام العمد', 0, 2],
+  ['المخرم', 'الصوانة الجديدة', 1, 0], ['المخرم', 'ام التبابير', 1, 0], ['المخرم', 'شريفة', 1, 0], ['المخرم', 'جباب حمد', 1, 0],
+  ['المخرم', 'الملاحة', 1, 0], ['المخرم', 'الصابونية', 3, 0], ['المخرم', 'حولايا', 1, 0],
+  ['الصوانة', 'الحازمية', 1, 0], ['الصوانة', 'البيضة الشرقية', 1, 0], ['الصوانة', 'رجم طقو', 2, 0], ['الصوانة', 'فرحة غربية', 1, 0],
+  ['الصوانة', 'ام التينة', 1, 0], ['الصوانة', 'الزكم', 1, 0], ['الصوانة', 'ام جباب', 2, 0], ['الصوانة', 'وريدة', 2, 0],
+  ['الصوانة', 'تل اغر', 2, 0], ['الصوانة', 'البطمي', 2, 0], ['الصوانة', 'جنينات', 2, 0], ['الصوانة', 'جبل الطيبة', 0, 1],
+  ['السخنة', 'الطيبة', 4, 0], ['السخنة', 'الكوم', 4, 0], ['السخنة', 'الكدير', 2, 0], ['السخنة', 'قزحل', 4, 0],
+  ['الوعر', 'خربة السودا', 2, 0], ['الوعر', 'الجلودية', 4, 0], ['الوعر', 'آرك', 3, 0], ['الوعر', 'البيضة الشرقية', 2, 0],
+  ['تدمر', 'المحطة الثالثة', 2, 0], ['تدمر', 'البيارات الغربية', 2, 0], ['تدمر', 'جبل العليانية (1)', 1, 0], ['تدمر', 'العليانية (2)', 2, 0]
+];
+
+function buildDefaultState() {
+  return {
+    currentCenterId: 'akrad',
+    dirSelectedId: 'akrad',
+    dirFilter: 'all',
+    role: 'admin',
+    chartMode: 'daily',
+    notifications: [
+      {
+        id: 'N-1',
+        centerId: 'hamidiya',
+        centerName: 'الحميدية',
+        qty: 1000,
+        station: 'كازية فهد الندى',
+        driver: 'حيدر العلي',
+        plate: '299768',
+        date: '2025-10-15',
+        roleLabel: 'رئيس المركز',
+        receiptId: 'R-101',
+        read: false
+      }
+    ],
+    options: {
+      stations: ['كازية فهد الندى', 'كازية سادكوب حمص', 'كازية العاصي', 'كازية الباسل'],
+      drivers: ['حيدر العلي', 'سامر المحمد', 'طارق خضور', 'خالد الديب'],
+      engineBrands: ['إيفيكو', 'بيركينز', 'فولفو', 'دايو', 'كومينز', 'هاتس', 'دوتس', 'سيمنس', 'فيمان', 'شورى', 'انتراكوم'],
+      batteryTypes: ['هواوي 300Ah', 'هواوي 400Ah', 'ليثيوم 300Ah', 'ليثيوم 200Ah', 'سيمنس 800Ah', 'اريكسون', 'شوتو', 'فارتا'],
+      maintenanceMaterials: ['زيت محرك 15W40', 'فلتر زيت', 'فلتر مازوت', 'فلتر هواء', 'سير دينامو', 'ماء رديتر'],
+      calibTimes: ['داخل أوقات الدوام', 'خارج أوقات الدوام', 'الفترة المسائية / الليلية']
+    },
+    centers: [
+      mkC('qouwatli', 'قوتلي', {
+        type: 'مركز رئيسي', tr: '400 / 630 kVA (الغدير/شورى)', ex: true, exH: '24 ساعة (مركز رئيسي)',
+        exN: 'معفى بالكامل من التقنين - خط حيوي',
+        eng: [
+          { brand: 'بيركينز', contract: 'الغدير', kva: '500', count: 1, meterStart: 8100, meterEnd: 8220 },
+          { brand: 'دايو', contract: 'شورى', kva: '400', count: 1, meterStart: 5400, meterEnd: 5450 },
+          { brand: 'فولفو', contract: 'اريكسون', kva: '300', count: 2, meterStart: 3200, meterEnd: 3230 }
+        ],
+        rect: 'شورى 400', batC: 1, batT: 'اريكسون 300', conv: 'اريكسون 300',
+        fStart: 6500, fRec: 4000, fDay: 210, fMon: 4850, fStock: 5650,
+        logs: [{ day: 1, dayName: 'الأحد', date: '2026-12-01', engine: 'بيركينز 500kVA', mStart: 8220, mEnd: 8225, fStart: 5860, fEnd: 5650, maint: 'فحص دوري', shift: 'باسل خوري' }]
+      }),
+      mkC('mahatta', 'المحطة', {
+        type: 'مركز رئيسي', tr: '400 kVA', ex: true, exH: '24 ساعة', exN: 'مركز رئيسي معفى',
+        eng: [{ brand: 'سمنس', contract: '-', kva: '353', count: 1, meterStart: 4200, meterEnd: 4310 }],
+        rect: 'شورى 400', batC: 1, batT: 'الغدير 500', conv: 'الغدير 500',
+        fStart: 3800, fRec: 2000, fDay: 120, fMon: 2950, fStock: 2850
+      }),
+      mkC('waer', 'الوعر', {
+        type: 'مركز اتصالات', tr: '400 kVA',
+        eng: [{ brand: 'شورى', contract: '-', kva: '200', count: 1, meterStart: 3100, meterEnd: 3190 }],
+        fStart: 2200, fDay: 75, fMon: 1850, fStock: 350
+      }),
+      mkC('wadi_dahab', 'وادي الذهب', {
+        type: 'مركز رئيسي', tr: '630 kVA', lg: 'مانعة صواعق ابرية مثبتة على البرج عدد 1', ex: true, exH: '16 ساعة',
+        eng: [
+          { brand: 'بيركنز', contract: '-', kva: '500', count: 1, meterStart: 6100, meterEnd: 6200 },
+          { brand: 'دايو', contract: '-', kva: '200', count: 1, meterStart: 2400, meterEnd: 2440 },
+          { brand: 'كومينز', contract: '-', kva: '300', count: 1, meterStart: 1900, meterEnd: 1930 }
+        ],
+        rect: 'اريكسون 30×22، اريكسون 30×7، هاواوي 100×25', batC: 4, batT: 'اريكسون 2000×2 + اريكسون 800×2', conv: '5×1',
+        fStart: 4500, fRec: 2000, fDay: 145, fMon: 3600, fStock: 2900
+      }),
+      mkC('zahraa', 'الزهراء', {
+        type: 'مركز رئيسي', tr: '630 kVA', lg: 'مانعة صواعق ابرية مثبتة على البرج', ex: true, exH: '12 ساعة',
+        exN: 'خط معفى فترة الدوام الرسمي',
+        eng: [
+          { brand: 'فولفو', contract: 'اريكسون', kva: '300', count: 2, meterStart: 6200, meterEnd: 6340 },
+          { brand: 'فيمان', contract: '-', kva: '300', count: 1, meterStart: 2100, meterEnd: 2150 }
+        ],
+        rect: 'اميرسون 1800×1، هاواوي 2000×1، اميرسون 3200×1',
+        batC: 11, batT: 'شوتو 2000×2، فارتا 800×3، GFM 200×2، PDN 200×4',
+        conv: 'اميرسون 5×1', ups: 'ZTE 40×2',
+        fStart: 4200, fRec: 2000, fDay: 135, fMon: 3400, fStock: 2800
+      }),
+      mkC('hasia_ind', 'حسياء الصناعية', {
+        tr: '400 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'فولفو', contract: 'إريكسون', kva: '150', count: 2, meterStart: 2900, meterEnd: 3010 }],
+        rect: 'إريكسون 30×10', batC: 2, batT: '800×2', conv: '3×1',
+        fStart: 2100, fDay: 68, fMon: 1450, fStock: 650
+      }),
+      mkC('bayada', 'البياضة', {
+        tr: '630 kVA (112/أ)',
+        eng: [{ brand: 'شورى', contract: '112/أ', kva: '45', count: 1, meterStart: 1200, meterEnd: 1250 }],
+        rect: 'ايميرسون ج ر 60×3'
+      }),
+      mkC('talkalakh', 'تلكلخ', {
+        tr: '200 kVA', solar: true, panels: 18, solarInfo: 'مقوّم شمسي', solarBat: '500×2',
+        notes: 'يوجد محرّك فولفو متوقّف عن العمل حاليّاً',
+        eng: [
+          { brand: 'فولفو (متوقف)', contract: 'سيمنس', kva: '150', count: 2, meterStart: 4400, meterEnd: 4400 },
+          { brand: 'دايو', contract: 'شورى', kva: '200', count: 1, meterStart: 7800, meterEnd: 7940 }
+        ],
+        rect: 'سيمنس GR 90 (100×5، 50×6)', batC: 4, batT: 'سيمنس 800×2 + نظام شمسي 500×2', ups: '1×2',
+        fStart: 1800, fDay: 65, fMon: 1690, fStock: 110
+      }),
+      mkC('nasra', 'الناصرة', {
+        tr: '200 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'فولفو', contract: 'سيمنس', kva: '150', count: 2, meterStart: 5100, meterEnd: 5210 }],
+        rect: 'سمنس GR121 200×3، هواوي 50×12، شبكة فقارية 16×2',
+        batC: 5, batT: 'سيمنس 800×2، هواوي 300×2، شبكة فقارية 100×1', conv: '1×2', ups: '1×8',
+        fStart: 2000, fDay: 55, fMon: 1320, fStock: 680
+      }),
+      mkC('shin', 'شين', {
+        tr: '200 kVA', lg: 'مانعة صواعق ابرية على البرج',
+        eng: [
+          { brand: 'كومينز', contract: 'سيمنس', kva: '83', count: 1, meterStart: 3400, meterEnd: 3490 },
+          { brand: 'دايو', contract: 'شورى', kva: '200', count: 1, meterStart: 2200, meterEnd: 2260 }
+        ],
+        rect: 'سيمنس GR121 200×3، هواوي 50×12', batC: 7, batT: 'سيمنس 420×3، هواوي 400×2، شورى 300×2', conv: '1×2',
+        fStart: 1900, fDay: 52, fMon: 1280, fStock: 620
+      }),
+      mkC('taldo', 'تلدو', {
+        tr: '200 kVA', notes: 'مركز تعرّض للتخريب ثمّ تمّت إعادة تأهيله',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 2100, meterEnd: 2170 }],
+        rect: 'سيمنس GR90 100×6', batC: 2, batT: 'سيمنس 800×2'
+      }),
+      mkC('talbiseh', 'تلبيسة', {
+        tr: '200 kVA', solar: true, panels: 16, solarPhase: '3 فاز',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 3200, meterEnd: 3260 }],
+        rect: 'سامسونغ 25×5', batC: 3, batT: '150×2 + ليثيوم 300×1'
+      }),
+      mkC('mukhram', 'المخرم', {
+        tr: '200 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [
+          { brand: 'كومينز', contract: 'سيمنس', kva: '104', count: 1, meterStart: 4100, meterEnd: 4190 },
+          { brand: 'دايو', contract: 'شورى', kva: '150', count: 1, meterStart: 2900, meterEnd: 2960 },
+          { brand: 'كونيكس', contract: 'كومينز', kva: '183', count: 1, meterStart: 1200, meterEnd: 1240 }
+        ],
+        rect: 'سيمنس GR121 200×3، هواوي 50×12', batC: 5, batT: 'سيمنس 420×3، هواوي 400×2', conv: '1×2', ups: '1×3',
+        fStart: 2400, fDay: 78, fMon: 1750, fStock: 650
+      }),
+      mkC('qusayr', 'القصير', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)', solar: true, panels: 16, solarPhase: '3 فاز',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 15200, meterEnd: 15380 }],
+        rect: 'هواوي 50×12', batC: 4, batT: 'هواوي 400×2 + ليثيوم 300×2', batCond: 'ممتازة',
+        fStart: 950, fRec: 500, fDay: 22, fMon: 610, fStock: 840
+      }),
+      mkC('rastan', 'الرستن', {
+        tr: '200 kVA', solar: true, panels: 14, solarPhase: '3 فاز',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 9300, meterEnd: 9420 }],
+        rect: 'سامسونغ 25×5', batC: 4, batT: '150×2 + ليثيوم 300×2',
+        fStart: 600, fDay: 18, fMon: 510, fStock: 90
+      }),
+      mkC('qaryatayn', 'القريتين', {
+        tr: 'عدّاد ثلاثي', notes: 'المحرّكات والمقوّمات منقولة من مركز آخر',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 2, meterStart: 1800, meterEnd: 1860 }],
+        rect: 'سيمنس 12×6', batC: 3, batT: '300×1 + ليثيوم 200×2'
+      }),
+      mkC('tadmur', 'تدمر', {
+        tr: 'عداد ثلاثي', status: 'خارج الخدمة', notes: 'المحركات خارج الخدمة',
+        rect: 'هواوي 50×12', batC: 2, batT: '400×2'
+      }),
+      mkC('muqaabirat', 'المقعبرات', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 3100, meterEnd: 3180 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 300×2', ups: '1×3', stab: '50×1'
+      }),
+      mkC('ram_anz', 'رام العنز', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 2800, meterEnd: 2860 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', ups: '1', stab: '50×1'
+      }),
+      mkC('habnimra', 'حبنمرة', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 2500, meterEnd: 2560 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 300×2'
+      }),
+      mkC('hasia', 'حسياء', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)', solar: true, panels: 12, solarInfo: 'منظمات شمسية عدد 2',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 3300, meterEnd: 3370 }],
+        rect: 'سيمنس 67×5', batC: 2, batT: 'شورى 300×2', stab: 'فرنسي 50×1'
+      }),
+      mkC('hadida', 'حديدة', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 2700, meterEnd: 2760 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 500×2', ups: '3×1', stab: '50×1'
+      }),
+      mkC('dabbin', 'دبين', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)', solar: true, panels: 14, solarPhase: '3 فاز',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 4200, meterEnd: 4270 }],
+        rect: 'سيمنس GR90 67×3، هواوي 50×12', batC: 3, batT: 'سيمنس 200×2 + ليثيوم 300×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('furqlus', 'الفرقلس', {
+        tr: '100 kVA', solar: true, panels: 12, solarPhase: '1 فاز + نتر', solarInfo: 'إنفرتر 11 ك ف أ',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 3900, meterEnd: 3960 }],
+        rect: 'سيمنس GR90 67×3', batC: 3, batT: 'سيمنس 200×2 + ليثيوم 300×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('fahil', 'فاحل', {
+        tr: '100 kVA', lg: 'مانعة صواعق (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 2600, meterEnd: 2650 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', stab: '50×1'
+      }),
+      mkC('rayyan', 'الريان', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 3100, meterEnd: 3170 }],
+        rect: 'هواوي 50×12، سيمنس GR90 67/3', batC: 2, batT: 'هواوي 400×2', conv: '1×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('rabah', 'رباح', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 2900, meterEnd: 2960 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', ups: '1×1', stab: '50×1'
+      }),
+      mkC('kafaram', 'كفرام', {
+        tr: '100 kVA', lg: 'مانعات الصواعق نوع قفص فاراداي', solar: true, panels: 14, solarPhase: '3 فاز',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 3400, meterEnd: 3460 }],
+        rect: 'هواوي 50×12', batC: 3, batT: 'هواوي 300×2 + ليثيوم 300×1', stab: '50×1'
+      }),
+      mkC('jub_jarrah', 'جب الجراح', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 2200, meterEnd: 2250 }],
+        rect: 'سيمنس GR40 12×6', batC: 2, batT: 'سيمنس 200×2'
+      }),
+      mkC('hawash', 'الحواش', {
+        tr: '100 kVA',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 4500, meterEnd: 4580 }],
+        rect: 'سيمنس GR60 120×2، هواوي 50×12، شبكة فقارية 16×2',
+        batC: 5, batT: 'سيمنس 420×2، هواوي 300×2، شبكة فقارية 100×1', ups: '3×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('tal_hosh', 'تل حوش', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [
+          { brand: 'كومينز', contract: 'زينة', kva: '45', count: 1, meterStart: 2100, meterEnd: 2150 },
+          { brand: 'دوتس', contract: '-', kva: '45', count: 1, meterStart: 1900, meterEnd: 1940 }
+        ],
+        rect: 'هواوي 50×12 (مجموعتين)', batC: 4, batT: 'هواوي 400×2 (مجموعتين)', stab: '50×1'
+      }),
+      mkC('hasur', 'حاصور', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'زينة', kva: '25', count: 1, meterStart: 2600, meterEnd: 2650 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 300×2', conv: '1×1'
+      }),
+      mkC('khirbet_teen', 'خربة التبن (خربة التين)', {
+        tr: '100 kVA', solar: true, panels: 14, solarPhase: '3 فاز',
+        eng: [{ brand: 'بيركنز', contract: 'زينة', kva: '25', count: 1, meterStart: 3100, meterEnd: 3160 }],
+        rect: 'سيمنس GR90 67×3', batC: 3, batT: '200×1 + ليثيوم 250×2', stab: 'فرنسي 50×1'
+      }),
+      mkC('khirbet_hamam', 'خربة الحمام', {
+        tr: 'عداد ثلاثي', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 2800, meterEnd: 2860 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', conv: '1×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('hisn', 'الحصن', {
+        tr: '100 kVA', solar: true, panels: 10, solarPhase: '1 فاز + نتر',
+        rect: 'GR40 12×2', batC: 2, batT: '200×2'
+      }),
+      mkC('mushrifa', 'المشرفة', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية',
+        eng: [
+          { brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 1, meterStart: 3100, meterEnd: 3160 },
+          { brand: 'فولفو', contract: 'نقل من القلعة', kva: '60', count: 1, meterStart: 1500, meterEnd: 1540 }
+        ],
+        rect: 'هواوي 50×12', batC: 3, batT: '200×1 + الحبّال 300×2', conv: '1×1', ups: '3×1', stab: '50×1'
+      }),
+      mkC('qatina', 'قطينة', {
+        tr: '100 kVA', lg: 'مانعة صواعق (قفص فاراداي)',
+        eng: [{ brand: 'بيركينز', contract: 'الغدير', kva: '60', count: 2, meterStart: 4200, meterEnd: 4280 }],
+        rect: 'سامسونغ 25×9، سوريّة ألمانيّة 30×3', batC: 2, batT: '200×2', conv: '1×1', stab: '50×1'
+      }),
+      mkC('ghassaniya', 'الغسانية', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2700, meterEnd: 2750 }],
+        rect: 'هواوي 50×12', batC: 3, batT: 'هواوي 300×2 + ليثيوم 200×1', conv: '1×1', stab: '50×1'
+      }),
+      mkC('raghama', 'الرغاما', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 2900, meterEnd: 2960 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', conv: '1×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('ayn_nasr', 'عين النسر', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)', solar: true, panels: 10, solarPhase: '1 فاز + نتر',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 3500, meterEnd: 3560 }],
+        rect: 'هواوي 50×12', batC: 3, batT: 'هواوي 400×2 + بطارية ليثيوم 200×1', conv: '1×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('mahin', 'مهين', {
+        tr: 'غير محدد', solar: true, panels: 8, solarPhase: '1 فاز + نتر',
+        batC: 2, batT: '200×2'
+      }),
+      mkC('qabo', 'القبو', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 3100, meterEnd: 3170 }],
+        rect: 'سامسونغ 25×6', batC: 4, batT: 'سامسونغ 200×2 + شورى 300×2', conv: '1×1', stab: '50×1'
+      }),
+      mkC('sukhna', 'السخنة', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرض للتخريب والسرقة'
+      }),
+      mkC('abu_hakfa', 'ابو حكفة', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2400, meterEnd: 2450 }],
+        rect: 'سامسونغ 25×5', batC: 1, batT: 'ليثيوم 200×1', conv: '1×1', stab: '50×1'
+      }),
+      mkC('sukkara', 'سكرة', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)', solar: true, panels: 10, solarPhase: '1 فاز + نتر',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 2800, meterEnd: 2850 }],
+        rect: 'هواوي 50×12', batC: 3, batT: 'هواوي 400×2 + ليثيوم 300×1', conv: '1×1', stab: 'فرنسي 50×1'
+      }),
+      mkC('kafrnan', 'كفرنان', {
+        tr: '100 kVA', lg: 'مانعات صواعق نوع قفص فراداي عدد 1',
+        eng: [{ brand: 'بيركنز', contract: 'زينة', kva: '25', count: 1, meterStart: 2200, meterEnd: 2250 }],
+        rect: 'سامسونغ 25×6', batC: 2, batT: 'ليثيوم 200×2', conv: '1×1'
+      }),
+      mkC('sadad', 'صدد', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية', solar: true, panels: 20, solarPhase: '3 فاز',
+        eng: [{ brand: 'بيركنز', contract: 'الغدير', kva: '60', count: 2, meterStart: 5100, meterEnd: 5210 }],
+        rect: 'هواوي 50×12', batC: 4, batT: 'هواوي 400×2 + بطارية ليثيوم 300×2', stab: 'فرنسي 50×1',
+        fStart: 1100, fRec: 500, fDay: 34, fMon: 890, fStock: 710
+      }),
+      mkC('bureij', 'البريج', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)', solar: true, panels: 10, solarPhase: '1 فاز + نتر',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2500, meterEnd: 2560 }],
+        rect: 'هواوي 50×12', batC: 3, batT: '300×2 + ليثيوم 300×1', conv: '1×1', stab: 'كوري 40'
+      }),
+      mkC('izz_aldin', 'عز الدين', {
+        type: 'وحدة أونا', tr: '100 kVA', solar: true, panels: 8, solarInfo: 'مقوّمات شمسيّة',
+        notes: 'المركز عبارة عن وحدة أونا'
+      }),
+      mkC('taldahab', 'تلدهب', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)', solar: true, panels: 14, solarPhase: '3 فاز',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 3100, meterEnd: 3160 }],
+        rect: 'سامسونغ 25×7', batC: 4, batT: '200×2 + ليثيوم 300×2', conv: '1×1'
+      }),
+      mkC('rablé', 'ربلة', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 قفص فاراداي',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2700, meterEnd: 2750 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 500×2', conv: '1×1', stab: 'كوري 50×1'
+      }),
+      mkC('qarniya', 'القرنية', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2400, meterEnd: 2450 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 300×2', stab: 'كوري 50×1'
+      }),
+      mkC('aysun', 'عيصون', {
+        tr: 'لا يوجد محولة (عدّاد ثلاثي)', lg: 'مانعة صواعق قفص فاراداي',
+        notes: 'المنظم معطّل لعدم توفّر قطع تبديل',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2100, meterEnd: 2150 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', conv: '1×1', stab: 'كوري 50×1 (معطّل)'
+      }),
+      mkC('buwayda_gharbiya', 'البويضة الغربية', {
+        tr: '100 kVA',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2300, meterEnd: 2350 }],
+        rect: 'سامسونغ 25×5', batC: 2, batT: 'سامسونغ 200×2', conv: '1×1', stab: 'كوري 50×1'
+      }),
+      mkC('um_hartayn', 'ام حارتين', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2600, meterEnd: 2650 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 400×2', conv: '1×1', stab: 'كوري 50×1'
+      }),
+      mkC('akrad', 'اكراد الداسنية', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)', ex: true, exH: '24 ساعة (خط معفى)',
+        exN: 'تغذية من محرك الديزل والشبكة النظامية حصراً كون البطاريات منتهية الصلاحية',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 48544, meterEnd: 48993 }],
+        rect: 'هواوي (50×12)', batC: 2, batT: 'هواوي 300×2', batCond: 'منتهية الصلاحية', stab: 'كوري 50×1',
+        fStart: 1281, fRec: 0, fDay: 28, fMon: 1257, fStock: 24,
+        logs: [
+          { day: 1, dayName: 'الأحد', date: '2026-12-01', engine: 'إيفيكو 25kVA', mStart: 48993, mEnd: 49003, fStart: 124, fEnd: 96, maint: 'تفقد زيت', shift: 'محمد العلي' },
+          { day: 2, dayName: 'الإثنين', date: '2026-12-02', engine: 'إيفيكو 25kVA', mStart: 49003, mEnd: 49012, fStart: 96, fEnd: 70, maint: 'تبديل فلتر مازوت', shift: 'أحمد يونس' }
+        ],
+        calibrations: [
+          { engine: 'إيفيكو 25kVA', date: '2026-11-01', period: 'داخل أوقات الدوام', load: '10-2-0', duration: 'ساعة واحدة', consumed: 3.1, note: 'يتم التغذية من محرك الديزل وتيار الشبكة النظامية حصراً كون البطاريات منتهية الصلاحية' },
+          { engine: 'إيفيكو 25kVA', date: '2026-11-01', period: 'خارج أوقات الدوام', load: '8-1-0', duration: 'ساعة واحدة', consumed: 2.6, note: 'يتم التغذية من محرك الديزل وتيار الشبكة النظامية حصراً كون البطاريات منتهية الصلاحية' },
+          { engine: 'إيفيكو 25kVA', date: '2026-11-23', period: 'الفترة المسائية / الليلية', load: '7-1-0', duration: 'ساعة واحدة', consumed: 2.4, note: 'معايرة فترة مسائية' }
+        ]
+      }),
+      mkC('tarin', 'تارين', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2200, meterEnd: 2250 }],
+        rect: 'سامسونغ 25×5', batC: 2, batT: 'سامسونغ 200×2', conv: '1×1', stab: 'كوري 50×1'
+      }),
+      mkC('dumayna', 'الدمينة الشرقية', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'واسكو', kva: '25', count: 1, meterStart: 2500, meterEnd: 2560 }],
+        rect: 'هواوي 50×12', batC: 2, batT: 'هواوي 500×2', conv: '1×1', stab: 'كوري 50×1'
+      }),
+      mkC('talshnan', 'تلشنان', {
+        tr: '100 kVA', status: 'خارج الخدمة', lg: 'مانعة صواعق إبرية (إبرة على البرج)', notes: 'ملاحظة: المركز خارج الخدمة',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 1800, meterEnd: 1800 }],
+        rect: 'سامسونغ 25×3', batC: 2, batT: '200×2', conv: '1×1', stab: 'كوري 50×1'
+      }),
+      mkC('suwayri', 'الصويري', {
+        tr: '100 kVA', lg: 'مانعة صواعق عدد 1 (قفص فاراداي)',
+        eng: [{ brand: 'إيفيكو', contract: 'زينة', kva: '25', count: 1, meterStart: 2900, meterEnd: 2950 }],
+        rect: 'هواوي 50×12', batC: 3, batT: 'هواوي 300×1 + ليثيوم 200×2', conv: '14×1', stab: 'كوري 50×1'
+      }),
+      mkC('dahiyet_majd', 'ضاحية المجد', {
+        tr: '100 kVA', lg: 'مانعة الصواعق عدد 1 قفص فاراداي',
+        eng: [{ brand: 'بيركنز', contract: 'زينة', kva: '25', count: 1, meterStart: 2100, meterEnd: 2150 }],
+        rect: 'هواوي 50×12', batC: 2, batT: '500×2', conv: '1×1'
+      }),
+      mkC('dahiyet_qatina', 'ضاحية قطينة', {
+        type: 'وحدة أونا', tr: '100 kVA', status: 'خارج الخدمة (تخريب وسرقة)',
+        notes: 'وحدة أونا + طاقة شمسيّة تعرّضت للتخريب والسرقة'
+      }),
+      mkC('ghanto', 'الغنطو', {
+        tr: '100 kVA', status: 'خارج الخدمة (تخريب وسرقة)', notes: 'المركز تعرّض للتخريب والسرقة',
+        eng: [{ brand: 'إيفيكو', contract: '-', kva: '25', count: 1, meterStart: 0, meterEnd: 0 }]
+      }),
+      mkC('teir_maala', 'تير معلة', {
+        type: 'وحدة أونا', tr: '-', notes: 'وحدة أونا ضمن بناء'
+      }),
+      mkC('deir_fol', 'دير فول', {
+        type: 'وحدة أونا', tr: '-', solar: true, panels: 8, solarInfo: 'مقوّمات شمسيّة', notes: 'وحدة أونا ضمن مبنى + نظام شمسي'
+      }),
+      mkC('humayma', 'الحميمة', {
+        tr: '100 kVA', solar: true, panels: 6, solarInfo: 'مقوّم شمسي عدد 1',
+        eng: [{ brand: 'إيفيكو', contract: '-', kva: '25', count: 1, meterStart: 1900, meterEnd: 1940 }],
+        batC: 1, batT: 'بطارية مستعملة 250×1'
+      }),
+      mkC('kafr_abd', 'كفر عبد', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'المركز تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('futaym', 'فطيم العرنوق', {
+        type: 'وحدة أونا', tr: '-', solar: true, panels: 8, solarInfo: 'مقوّمات شمسيّة',
+        notes: 'وحدة أونا مع نظام شمسي (مقوّمات شمسيّة)'
+      }),
+      mkC('qalaat_osama', 'قلعة اسامة', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'التجهيزات مسروقة'
+      }),
+      mkC('jabal_sawwan_b', 'جبل الصوان (البريج)', {
+        type: 'محطة جبلية / برج', tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        notes: 'المحرّكات معطّلة',
+        eng: [{ brand: 'هاتس (معطّل)', contract: 'ماركوني', kva: '25', count: 2, meterStart: 0, meterEnd: 0 }],
+        rect: 'ZTE 50×5، ماركوني 50×1، سوريّة ألمانيّة 30×3', batC: 4, batT: 'ماركوني 200×2 + سوريّة ألمانيّة 100×2'
+      }),
+      mkC('jabal_sawwana_f', 'جبل الصوّانة (الفرقلس)', {
+        type: 'محطة جبلية / برج', status: 'خارج الخدمة (تخريب وسرقة)', tr: '-',
+        notes: 'تعرّضت كامل تجهيزات جبل الصّوّانة للسّرقة'
+      }),
+      mkC('t4', 'التيفور', {
+        tr: '100 kVA',
+        eng: [
+          { brand: 'دوتس (منسّق)', contract: 'محوري 1979', kva: '50', count: 1, meterStart: 0, meterEnd: 0 },
+          { brand: 'هاتس', contract: 'ماركوني', kva: '25', count: 2, meterStart: 1200, meterEnd: 1240 }
+        ],
+        rect: 'ماركوني 50×2'
+      }),
+      mkC('jabal_hubla', 'جبل الحبلى', {
+        type: 'محطة جبلية / برج', tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'بيركنز', contract: 'زينة', kva: '25', count: 1, meterStart: 2100, meterEnd: 2150 }],
+        rect: 'ZTE 50×6', batC: 2, batT: 'ZTE 300×2'
+      }),
+      mkC('deir_muhanna', 'دير مهنا', {
+        tr: '100 kVA',
+        eng: [{ brand: 'هاتس', contract: 'ماركوني', kva: '25', count: 2, meterStart: 1800, meterEnd: 1850 }],
+        rect: 'واقف عن العمل 50×3، ZTE 5×30 (29/A)', batC: 1, batT: 'ليثيوم 200×1'
+      }),
+      mkC('jabal_tadmur', 'جبل تدمر', {
+        type: 'محطة جبلية / برج', status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('abtar', 'الأبتر', {
+        tr: '100 kVA', status: 'خارج الخدمة (تخريب وسرقة)', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('khunayfis_balad', 'خنيفيس البلد', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('khunayfis_jabal', 'خنيفيس الجّبل', {
+        type: 'محطة جبلية / برج', status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('aliyaniya', 'العليّانيّة', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('kabad', 'الكبد', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('tanf', 'التّنف', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('zuwayriya', 'الزّويريّة', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('sharqiya', 'الشّرقيّة', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('mahatta3', 'المحطّة الثّالثة', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة بشكل كامل'
+      }),
+      mkC('um_al_amad', 'ام العمد', {
+        tr: 'عدّاد ثلاثي', notes: 'المقوّمات منقولة من مركز آخر',
+        eng: [{ brand: 'إيفيكو', contract: 'صقر', kva: '25', count: 1, meterStart: 1700, meterEnd: 1740 }],
+        rect: 'سيمنس 12×4', batC: 1, batT: '100×1'
+      }),
+      mkC('sinkari', 'السنكري', {
+        tr: '100 kVA', notes: 'المقوّمات منقولة من مركز آخر',
+        eng: [{ brand: 'إيفيكو', contract: '-', kva: '25', count: 1, meterStart: 1600, meterEnd: 1640 }],
+        rect: 'سامسونغ 30×1', batC: 1, batT: '100×1'
+      }),
+      mkC('taladay', 'تلعداي', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'الموقع تعرّض للتخريب والسرقة | المقوّمات منقولة من مركز آخر',
+        eng: [{ brand: 'إيفيكو', contract: '-', kva: '25', count: 1, meterStart: 0, meterEnd: 0 }]
+      }),
+      mkC('abu_al_alaya', 'ابو العلايا', {
+        status: 'خارج الخدمة (تخريب وسرقة)', tr: '-', notes: 'المركز تعرّض للتخريب والسرقة',
+        eng: [{ brand: 'انتراكوم', contract: '-', kva: '25', count: 1, meterStart: 0, meterEnd: 0 }],
+        rect: 'خزانتان انتراكوم PST1000', batC: 2, batT: '50×2'
+      }),
+      mkC('intracom', 'انتراكوم (وحدات PMP)', {
+        type: 'شبكة محطات انتراكوم (55 محطة)', tr: 'PST200 / PST1000',
+        notes: 'الصوّانة والسّخنة وتدمر: كافّة الوحدات خارج الخدمة بسبب التّخريب والسّرقة',
+        rect: 'خزائن PST200 و PST1000', batC: 55, batT: 'PST200: 18Ah | PST1000: 50Ah',
+        intercomStations: INTERCOM_STATIONS,
+        fStart: 0, fDay: 0, fMon: 0, fStock: 0
+      }),
+      mkC('jabal_deir_muhanna', 'جبل دير مهنّا', {
+        type: 'محطة جبلية / برج', tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'هاتس', contract: 'ماركوني', kva: '25', count: 2, meterStart: 1900, meterEnd: 1950 }],
+        rect: 'ZTE 50×6', batC: 3, batT: 'ZTE 300×2 + ليثيوم 2×1', ups: 'عدد 1'
+      }),
+      mkC('dardaa', 'الدرداء', {
+        tr: '100 kVA', lg: 'مانعة صواعق إبرية (إبرة على البرج)',
+        eng: [{ brand: 'هاتس', contract: 'ماركوني', kva: '25', count: 2, meterStart: 2100, meterEnd: 2160 }],
+        rect: 'هواوي 50×11', batC: 2, batT: 'هواوي 300×2', stab: '50×1'
+      }),
+      // المركز الإضافي الموثق بإيصال الاستلام الرسمي
+      mkC('hamidiya', 'الحميدية', {
+        tr: '400 kVA', lg: 'قفص فاراداي', ex: true, exH: '16 ساعة يومياً',
+        exN: 'إعفاء جزئي من الساعة 8 صباحاً حتى 12 ليلاً',
+        solar: true, panels: 24, solarPhase: '3 فاز', solarInfo: '15kW MPPT', solarBat: '4×200Ah ليثيوم',
+        eng: [{ brand: 'بيركينز', contract: 'الغدير', kva: '150', count: 1, meterStart: 12400, meterEnd: 12580 }],
+        rect: 'اميرسون 100×8', batC: 2, batT: 'ليثيوم 400Ah', stab: 'فرنسي 50×1',
+        fStart: 1500, fRec: 1000, fDay: 48, fMon: 1120, fStock: 1380,
+        logs: [{ day: 1, dayName: 'الأحد', date: '2026-12-01', engine: 'بيركينز 150kVA', mStart: 12580, mEnd: 12586, fStart: 428, fEnd: 380, maint: 'زيت 15W40 (2 لتر)', shift: 'إياد الحاج' }],
+        calibrations: [{ engine: 'بيركينز 150kVA', date: '2026-12-05', period: 'داخل أوقات الدوام', load: '35-32-30', duration: 'ساعة واحدة', consumed: 11.5, note: 'حمل نهاري كامل' }],
+        receipts: [{ id: 'R-101', date: '2025-10-15', qty: 1000, qtyText: 'ألف لتر مازوت سوري فقط لا غير', station: 'كازية فهد الندى', driver: 'حيدر العلي', plate: '299768', type: 'مازوت سوري', powerOfficer: 'علي السيد', head: 'إياد الحاج' }]
+      })
+    ],
+    maintenanceRequests: [
+      { id: 'REQ-2026-01', center: 'اكراد الداسنية', type: 'شراء', items: 'توريد وتركيب بطاريات ليثيوم 300Ah عدد 2', cost: '18,500,000 ل.س', stage: 'الكشف الفني الواقعي' },
+      { id: 'REQ-2026-02', center: 'تلكلخ', type: 'إصلاح', items: 'إصلاح مضخة حقن محرك فولفو 150kVA + تبديل فلاتر', cost: '4,200,000 ل.س', stage: 'موافقة مدير الفرع' }
+    ]
+  };
+}
+
+const STORAGE_KEY = 'homs_power_system_v2';
+let state = loadState();
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return buildDefaultState();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+}
+
+function resetToDefaultData() {
+  if (!confirm('هل أنت متأكد من استعادة البيانات الأصلية للمراكز الـ 92؟ سيتم مسح الإدخالات التجريبية المضافة محلياً.')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = buildDefaultState();
+  populateCenterSelects();
+  populateDatalists();
+  renderAll();
+  alert('تمت استعادة البيانات الأصلية بنجاح.');
+}
+
+// تطبيع النص العربي للبحث المرن بدون همزات أو تشكيل
+function normalizeAr(str) {
+  return String(str || '')
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .toLowerCase()
+    .trim();
+}
+
+// ==================== INITIALIZATION & NAVIGATION ====================
+function init() {
+  populateCenterSelects();
+  populateDatalists();
+  renderAll();
+}
+
+function getCenter(id = state.currentCenterId) {
+  return state.centers.find(c => c.id === id) || state.centers[0];
+}
+
+function populateCenterSelects() {
+  const opts = state.centers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  ['globalCenterSelect', 'mobileCenterSelect', 'reportCenterSelect'].forEach(elId => {
+    const el = document.getElementById(elId);
+    if (el) {
+      el.innerHTML = opts;
+      el.value = state.currentCenterId;
+    }
+  });
+  document.getElementById('totalCentersCount').textContent = state.centers.length + ' مركزاً ووحدة';
+  document.getElementById('sidebarCentersBadge').textContent = state.centers.length;
+}
+
+function populateDatalists() {
+  document.getElementById('stationsList').innerHTML = state.options.stations.map(s => `<option value="${s}">`).join('');
+  document.getElementById('driversList').innerHTML = state.options.drivers.map(d => `<option value="${d}">`).join('');
+}
+
+function changeGlobalCenter(id) {
+  state.currentCenterId = id;
+  state.dirSelectedId = id;
+  document.getElementById('globalCenterSelect').value = id;
+  document.getElementById('mobileCenterSelect').value = id;
+  document.getElementById('reportCenterSelect').value = id;
+  saveState();
+  renderAll();
+}
+
+function changeRole(role) {
+  state.role = role;
+  if (role === 'head') switchView('fuelReceipt');
+  else switchView('dashboard');
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('translate-x-full');
+}
+
+function switchView(viewId) {
+  document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+  document.getElementById('view-' + viewId).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('tab-active'));
+  const activeBtn = document.querySelector(`.nav-btn[data-view="${viewId}"]`);
+  if (activeBtn) activeBtn.classList.add('tab-active');
+  if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('translate-x-full');
+  renderAll();
+}
+
+function renderAll() {
+  const c = getCenter();
+  document.querySelectorAll('.currentCenterName').forEach(el => el.textContent = c.name);
+  updateNotificationBadges();
+  renderDashboard();
+  renderCentersDirectory();
+  renderDailyLog();
+  renderCalibration();
+  renderReceiptsHistory();
+  renderAssetsEditor();
+  renderMaintenance();
+  renderReportPreview();
+  renderSettings();
+}
+
+// ==================== SIDEBAR QUICK SEARCH ====================
+function handleSidebarQuickSearch(val) {
+  const box = document.getElementById('sidebarQuickResults');
+  const q = normalizeAr(val);
+  if (!q) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const matches = state.centers.filter(c => normalizeAr(c.name).includes(q) || normalizeAr(c.notes).includes(q));
+  box.classList.remove('hidden');
+  if (!matches.length) {
+    box.innerHTML = `<div class="p-2 text-slate-400 text-center">لا توجد نتائج مطابقة</div>`;
+    return;
+  }
+  box.innerHTML = matches.slice(0, 15).map(c => `
+    <button onclick="selectFromSidebarSearch('${c.id}')" class="w-full text-right px-2.5 py-2 hover:bg-teal-50 flex items-center justify-between">
+      <span class="font-bold text-slate-800">${c.name}</span>
+      <span class="text-[10px] px-1.5 py-0.5 rounded ${c.status === 'بالخدمة' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${c.status === 'بالخدمة' ? 'بالخدمة' : 'خارج الخدمة'}</span>
+    </button>
+  `).join('');
+}
+
+function selectFromSidebarSearch(id) {
+  document.getElementById('sidebarQuickSearch').value = '';
+  document.getElementById('sidebarQuickResults').classList.add('hidden');
+  changeGlobalCenter(id);
+  state.dirSelectedId = id;
+  switchView('centersDirectory');
+}
+
+// ==================== NOTIFICATIONS (FUEL FILL ALERTS) ====================
+function updateNotificationBadges() {
+  const unread = (state.notifications || []).filter(n => !n.read).length;
+  const hBadge = document.getElementById('headerNotifBadge');
+  const sBadge = document.getElementById('sidebarNotifBadge');
+  if (hBadge) hBadge.textContent = unread;
+  if (sBadge) {
+    sBadge.textContent = unread;
+    sBadge.classList.toggle('hidden', unread === 0);
+  }
+}
+
+function renderFuelNotificationsPanel() {
+  const panel = document.getElementById('fuelNotificationsPanel');
+  const list = state.notifications || [];
+  const unread = list.filter(n => !n.read);
+
+  if (!list.length) {
+    panel.innerHTML = `
+      <div class="flex items-center justify-between text-xs text-slate-500">
+        <span>🔔 <strong>إشعارات تعبئة المازوت:</strong> لا توجد إشعارات تعبئة جديدة حالياً.</span>
+        <button onclick="switchView('fuelReceipt')" class="text-teal-700 font-bold hover:underline">+ تسجيل استلام مازوت</button>
+      </div>`;
+    return;
+  }
+
+  panel.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 pb-2">
+      <div class="flex items-center gap-2">
+        <span class="text-base">🔔</span>
+        <span class="font-extrabold text-sm text-amber-900">إشعارات تعبئة واستلام المازوت من المراكز</span>
+        ${unread.length ? `<span class="bg-amber-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">${unread.length} جديد</span>` : `<span class="bg-slate-100 text-slate-600 text-[11px] px-2 py-0.5 rounded-full font-bold">مقروءة</span>`}
+      </div>
+      <div class="flex gap-2 text-xs">
+        ${unread.length ? `<button onclick="markAllNotificationsRead()" class="text-teal-700 font-bold hover:underline">✓ تحديد الكل كمقروء</button>` : ''}
+        <button onclick="clearAllNotifications()" class="text-rose-600 font-bold hover:underline">مسح الإشعارات</button>
+      </div>
+    </div>
+    <div class="space-y-2 max-h-48 overflow-y-auto scroll-thin">
+      ${list.map((n, idx) => `
+        <div class="p-2.5 rounded-lg border flex flex-wrap items-center justify-between gap-2 text-xs ${n.read ? 'bg-slate-50 border-slate-200' : 'bg-amber-50 border-amber-300'}">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">⛽</span>
+            <div>
+              <div class="font-bold text-slate-800">
+                ${!n.read ? '<span class="inline-block w-2 h-2 rounded-full bg-amber-500 ml-1"></span>' : ''}
+                قام مركز <span class="text-teal-800 underline cursor-pointer" onclick="changeGlobalCenter('${n.centerId}'); switchView('fuelReceipt')">${n.centerName}</span> بتعبئة كمية <strong class="text-amber-800">${Number(n.qty).toLocaleString()} لتر مازوت</strong>
+              </div>
+              <div class="text-[11px] text-slate-600">
+                بواسطة: ${n.roleLabel || 'رئيس المركز'} | الكازية: ${n.station} | السائق: ${n.driver} (${n.plate}) | التاريخ: ${n.date}
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openReceiptFromNotification('${n.centerId}', '${n.receiptId}')" class="bg-white border border-slate-300 px-2.5 py-1 rounded font-bold hover:bg-teal-50">📄 الإيصال</button>
+            <button onclick="dismissNotification(${idx})" class="text-slate-500 hover:text-rose-600 font-bold px-2 py-1" title="إخفاء الإشعار">✕</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function openReceiptFromNotification(centerId, receiptId) {
+  const c = getCenter(centerId);
+  const idx = c.receipts.findIndex(r => r.id === receiptId);
+  changeGlobalCenter(centerId);
+  if (idx >= 0) printFuelReceipt(idx);
+  else switchView('fuelReceipt');
+}
+
+function dismissNotification(idx) {
+  state.notifications.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function markAllNotificationsRead() {
+  state.notifications.forEach(n => n.read = true);
+  saveState();
+  renderAll();
+}
+
+function clearAllNotifications() {
+  state.notifications = [];
+  saveState();
+  renderAll();
+}
+
+// ==================== 1. DASHBOARD ====================
+function renderDashboard() {
+  renderFuelNotificationsPanel();
+
+  const totalDaily = state.centers.reduce((s, c) => s + Number(c.fuel.dailyUsed || 0), 0);
+  const totalMonthly = state.centers.reduce((s, c) => s + Number(c.fuel.monthlyUsed || 0), 0);
+  const totalStock = state.centers.reduce((s, c) => s + Number(c.fuel.currentStock || 0), 0);
+  const activeCenters = state.centers.filter(c => c.status === 'بالخدمة');
+  const outCenters = state.centers.filter(c => c.status !== 'بالخدمة');
+  const lowStockCount = activeCenters.filter(c => c.fuel.currentStock < 150).length;
+  const exemptCenters = state.centers.filter(c => c.exempt);
+  const cur = getCenter();
+
+  document.getElementById('kpiDailyFuel').textContent = totalDaily.toLocaleString();
+  document.getElementById('kpiCenterDailyFuel').textContent = cur.fuel.dailyUsed + ' لتر';
+  document.getElementById('kpiMonthlyFuel').textContent = totalMonthly.toLocaleString();
+  document.getElementById('kpiCenterMonthlyFuel').textContent = cur.fuel.monthlyUsed.toLocaleString() + ' لتر';
+  document.getElementById('kpiTotalStock').textContent = totalStock.toLocaleString();
+  document.getElementById('kpiLowStockAlert').textContent = lowStockCount ? `⚠️ ${lowStockCount} مراكز بالخدمة بمخزون منخفض (<150 لتر)` : '✓ جميع المخزونات آمنة';
+  document.getElementById('kpiInServiceCount').textContent = activeCenters.length;
+  document.getElementById('kpiExemptCount').textContent = exemptCenters.length;
+  document.getElementById('kpiOutCount').textContent = outCenters.length;
+
+  renderChart(state.chartMode);
+
+  // Exempt & Key Notes
+  const highlighted = state.centers.filter(c => c.exempt || c.notes);
+  document.getElementById('exemptNotesList').innerHTML = highlighted.slice(0, 25).map(c => `
+    <div onclick="changeGlobalCenter('${c.id}'); switchView('centersDirectory')" class="cursor-pointer p-2.5 rounded-lg border ${c.exempt ? 'bg-emerald-50 border-emerald-200' : (c.status !== 'بالخدمة' ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200')} hover:shadow-sm">
+      <div class="flex justify-between font-bold">
+        <span>${c.name}</span>
+        <span class="${c.exempt ? 'text-emerald-700' : (c.status !== 'بالخدمة' ? 'text-rose-700' : 'text-slate-600')}">${c.exempt ? '✓ معفى (' + c.exemptHours + ')' : c.status}</span>
+      </div>
+      <div class="text-slate-600 mt-1">${c.exempt ? c.exemptNote : (c.notes || c.exemptNote)}</div>
+    </div>
+  `).join('');
+
+  renderDashboardTable();
+}
+
+function renderDashboardTable() {
+  const q = normalizeAr(document.getElementById('dashTableSearch')?.value || '');
+  const list = state.centers.filter(c => !q || normalizeAr(c.name).includes(q) || normalizeAr(c.status).includes(q) || normalizeAr(c.notes).includes(q));
+  document.getElementById('dashTableCount').textContent = list.length + ' من أصل ' + state.centers.length;
+
+  document.getElementById('dashboardCentersTable').innerHTML = list.map((c, idx) => {
+    const enginesTxt = c.engines.length ? c.engines.map(e => `${e.brand} ${e.kva} (${e.count})`).join(' + ') : '<span class="text-slate-400">لا يوجد</span>';
+    const low = c.status === 'بالخدمة' && c.fuel.currentStock < 150;
+    const isOut = c.status !== 'بالخدمة';
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="p-2.5 text-slate-400 font-bold">${idx + 1}</td>
+        <td class="p-2.5 font-bold text-teal-900">${c.name}</td>
+        <td class="p-2.5">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isOut ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${c.status}</span>
+        </td>
+        <td class="p-2.5">${enginesTxt}</td>
+        <td class="p-2.5">${c.solar.hasSolar ? `<span class="text-amber-700 font-bold">☀️ ${c.solar.phase}</span>` : '<span class="text-slate-400">-</span>'}</td>
+        <td class="p-2.5 font-bold text-amber-700">${c.fuel.dailyUsed} لتر</td>
+        <td class="p-2.5 font-bold text-teal-700">${c.fuel.monthlyUsed.toLocaleString()} لتر</td>
+        <td class="p-2.5 font-bold ${low ? 'text-rose-600' : 'text-slate-700'}">${c.fuel.currentStock.toLocaleString()} لتر ${low ? '⚠️' : ''}</td>
+        <td class="p-2.5 whitespace-nowrap space-x-2 space-x-reverse">
+          <button onclick="changeGlobalCenter('${c.id}'); switchView('centersDirectory')" class="text-blue-700 font-bold hover:underline">البيانات</button>
+          <button onclick="changeGlobalCenter('${c.id}'); switchView('dailyLog')" class="text-teal-700 font-bold hover:underline">السجل</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderChart(mode) {
+  state.chartMode = mode;
+  document.getElementById('btnChartDaily').className = mode === 'daily' ? 'px-3 py-1 rounded bg-teal-700 text-white font-bold' : 'px-3 py-1 rounded bg-slate-100 text-slate-700 font-bold';
+  document.getElementById('btnChartMonthly').className = mode === 'monthly' ? 'px-3 py-1 rounded bg-teal-700 text-white font-bold' : 'px-3 py-1 rounded bg-slate-100 text-slate-700 font-bold';
+
+  const top12 = [...state.centers]
+    .sort((a, b) => (mode === 'daily' ? b.fuel.dailyUsed - a.fuel.dailyUsed : b.fuel.monthlyUsed - a.fuel.monthlyUsed))
+    .slice(0, 12);
+  const maxVal = Math.max(...top12.map(c => mode === 'daily' ? c.fuel.dailyUsed : c.fuel.monthlyUsed), 1);
+
+  document.getElementById('fuelChartBars').innerHTML = top12.map(c => {
+    const val = mode === 'daily' ? c.fuel.dailyUsed : c.fuel.monthlyUsed;
+    const pct = Math.round((val / maxVal) * 100);
+    return `
+      <div>
+        <div class="flex justify-between text-xs mb-1">
+          <span class="font-bold text-slate-700">${c.name}</span>
+          <span class="font-bold ${mode === 'daily' ? 'text-amber-700' : 'text-teal-700'}">${val.toLocaleString()} لتر</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+          <div class="${mode === 'daily' ? 'bg-amber-500' : 'bg-teal-600'} h-2.5 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== 1B. SEARCHABLE CENTERS & UNITS DIRECTORY ====================
+function setDirFilter(f) {
+  state.dirFilter = f;
+  document.querySelectorAll('.dir-filter-btn').forEach(btn => {
+    const active = btn.dataset.dirfilter === f;
+    btn.className = active
+      ? 'dir-filter-btn px-3 py-2 rounded-lg font-bold bg-teal-700 text-white'
+      : 'dir-filter-btn px-3 py-2 rounded-lg font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+  });
+  renderCentersDirectory();
+}
+
+function renderCentersDirectory() {
+  const q = normalizeAr(document.getElementById('dirSearchInput')?.value || '');
+  document.getElementById('cntAll').textContent = state.centers.length;
+  document.getElementById('cntActive').textContent = state.centers.filter(c => c.status === 'بالخدمة').length;
+  document.getElementById('cntSolar').textContent = state.centers.filter(c => c.solar.hasSolar).length;
+  document.getElementById('cntExempt').textContent = state.centers.filter(c => c.exempt).length;
+  document.getElementById('cntOut').textContent = state.centers.filter(c => c.status !== 'بالخدمة').length;
+
+  const filtered = state.centers.filter(c => {
+    if (state.dirFilter === 'active' && c.status !== 'بالخدمة') return false;
+    if (state.dirFilter === 'solar' && !c.solar.hasSolar) return false;
+    if (state.dirFilter === 'exempt' && !c.exempt) return false;
+    if (state.dirFilter === 'out' && c.status === 'بالخدمة') return false;
+    if (q) {
+      const hay = normalizeAr(`${c.name} ${c.type} ${c.notes} ${c.rectifiers} ${c.batteries.type} ${c.engines.map(e => e.brand).join(' ')}`);
+      return hay.includes(q);
+    }
+    return true;
+  });
+
+  document.getElementById('dirMatchCount').textContent = `${filtered.length} مركز / وحدة`;
+
+  const listEl = document.getElementById('dirCentersList');
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">لا توجد مراكز أو وحدات مطابقة للبحث.</div>`;
+  } else {
+    listEl.innerHTML = filtered.map(c => {
+      const selected = c.id === state.dirSelectedId;
+      const isOut = c.status !== 'بالخدمة';
+      return `
+        <button onclick="selectDirectoryCenter('${c.id}')" class="w-full text-right p-3 hover:bg-teal-50 transition flex items-center justify-between gap-2 ${selected ? 'bg-teal-50 border-r-4 border-teal-700' : ''}">
+          <div>
+            <div class="font-bold text-xs ${selected ? 'text-teal-900' : 'text-slate-800'}">${c.name}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">
+              ${c.type} ${c.solar.hasSolar ? '• ☀️ شمسية' : ''} ${c.exempt ? '• ⚡ معفى' : ''}
+            </div>
+          </div>
+          <span class="text-[10px] px-2 py-0.5 rounded-full font-bold shrink-0 ${isOut ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+            ${isOut ? 'خارج الخدمة' : 'بالخدمة'}
+          </span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  const sel = getCenter(state.dirSelectedId);
+  renderDirectoryDetail(sel);
+}
+
+function selectDirectoryCenter(id) {
+  state.dirSelectedId = id;
+  changeGlobalCenter(id);
+}
+
+function renderDirectoryDetail(c) {
+  const isOut = c.status !== 'بالخدمة';
+  const detailEl = document.getElementById('dirCenterDetail');
+
+  let intercomHtml = '';
+  if (c.intercomStations && c.intercomStations.length) {
+    intercomHtml = `
+      <div class="border border-slate-200 rounded-xl overflow-hidden">
+        <div class="bg-slate-800 text-white px-4 py-2 text-xs font-bold flex justify-between">
+          <span>جدول محطات انتراكوم (PMP) التابعة للوحدة (${c.intercomStations.length} محطة)</span>
+          <span>PST200 (18Ah) | PST1000 (50Ah)</span>
+        </div>
+        <div class="max-h-64 overflow-y-auto scroll-thin">
+          <table class="w-full text-xs text-right border-collapse">
+            <thead class="bg-slate-100 sticky top-0">
+              <tr><th class="p-2">المحور</th><th class="p-2">اسم المحطة</th><th class="p-2">PST200</th><th class="p-2">PST1000</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${c.intercomStations.map(st => `
+                <tr><td class="p-2 font-bold text-teal-800">${st[0]}</td><td class="p-2">${st[1]}</td><td class="p-2">${st[2] || '-'}</td><td class="p-2">${st[3] || '-'}</td></tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  detailEl.innerHTML = `
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b pb-4">
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 class="text-xl font-extrabold text-teal-900">${c.name}</h3>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isOut ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${c.status}</span>
+          ${c.exempt ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">⚡ معفى: ${c.exemptHours}</span>` : ''}
+          ${c.solar.hasSolar ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">☀️ طاقة شمسية</span>` : ''}
+        </div>
+        <p class="text-xs text-slate-500 mt-1">${c.type} • الرمز الداخلي: <span class="font-mono">${c.id}</span></p>
+      </div>
+      <div class="flex flex-wrap gap-1.5 text-xs">
+        <button onclick="changeGlobalCenter('${c.id}'); switchView('dailyLog')" class="bg-teal-700 hover:bg-teal-800 text-white px-3 py-1.5 rounded-lg font-bold">📅 السجل اليومي</button>
+        <button onclick="changeGlobalCenter('${c.id}'); switchView('fuelReceipt')" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-lg font-bold">⛽ تعبئة مازوت</button>
+        <button onclick="changeGlobalCenter('${c.id}'); switchView('calibration')" class="bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg font-bold">⏱️ المعايرة</button>
+        <button onclick="changeGlobalCenter('${c.id}'); switchView('assets')" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg font-bold">✏️ تعديل الملاك</button>
+      </div>
+    </div>
+
+    ${c.notes ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900">📌 ملاحظة الملاك: ${c.notes}</div>` : ''}
+
+    <!-- Fuel Quick Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="text-slate-500">الرصيد الحالي</div>
+        <div class="text-base font-extrabold text-blue-800 mt-0.5">${c.fuel.currentStock.toLocaleString()} لتر</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="text-slate-500">الصرف اليومي</div>
+        <div class="text-base font-extrabold text-amber-700 mt-0.5">${c.fuel.dailyUsed} لتر</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="text-slate-500">الصرف الشهري</div>
+        <div class="text-base font-extrabold text-teal-800 mt-0.5">${c.fuel.monthlyUsed.toLocaleString()} لتر</div>
+      </div>
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="text-slate-500">الإيصالات المسجلة</div>
+        <div class="text-base font-extrabold text-slate-800 mt-0.5">${c.receipts.length} إيصال</div>
+      </div>
+    </div>
+
+    <!-- Hardware Specs Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+      <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+        <h4 class="font-extrabold text-teal-900 border-b pb-1">⚡ التجهيزات الكهربائية والوقاية</h4>
+        <div><span class="text-slate-500 font-bold">المحولة:</span> ${c.transformer}</div>
+        <div><span class="text-slate-500 font-bold">مانعة الصواعق:</span> ${c.lightning}</div>
+        <div><span class="text-slate-500 font-bold">المقومات:</span> ${c.rectifiers}</div>
+        <div><span class="text-slate-500 font-bold">المعرجات / UPS:</span> ${c.converters} | UPS: ${c.ups}</div>
+        <div><span class="text-slate-500 font-bold">المنظم:</span> ${c.stabilizer}</div>
+      </div>
+
+      <div class="p-4 rounded-xl border border-slate-200 space-y-2">
+        <h4 class="font-extrabold text-teal-900 border-b pb-1">🔋 البطاريات والطاقة الشمسية</h4>
+        <div><span class="text-slate-500 font-bold">البطاريات:</span> ${c.batteries.count} — ${c.batteries.type}</div>
+        <div><span class="text-slate-500 font-bold">حالة البطاريات:</span> ${c.batteries.condition}</div>
+        <div><span class="text-slate-500 font-bold">الطاقة الشمسية:</span> ${c.solar.hasSolar ? `متوفرة (${c.solar.phase} - ${c.solar.panels} لوح - ${c.solar.inverter})` : 'غير متوفرة'}</div>
+        <div><span class="text-slate-500 font-bold">التقنين / التغذية:</span> ${c.exemptNote}</div>
+      </div>
+    </div>
+
+    <!-- Engines Table -->
+    <div class="border border-slate-200 rounded-xl overflow-hidden">
+      <div class="bg-slate-100 px-4 py-2 text-xs font-extrabold text-slate-700">⚙️ ملاك المحركات (${c.engines.length})</div>
+      ${c.engines.length ? `
+        <table class="w-full text-xs text-right">
+          <thead class="bg-slate-50 border-b">
+            <tr><th class="p-2.5">الشركة</th><th class="p-2.5">العقد</th><th class="p-2.5">الاستطاعة (kVA)</th><th class="p-2.5">العدد</th><th class="p-2.5">عداد البداية / النهاية</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${c.engines.map(e => `
+              <tr>
+                <td class="p-2.5 font-bold text-teal-900">${e.brand}</td>
+                <td class="p-2.5">${e.contract}</td>
+                <td class="p-2.5 font-bold">${e.kva}</td>
+                <td class="p-2.5">${e.count}</td>
+                <td class="p-2.5 font-mono">${e.meterStart} ← ${e.meterEnd}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      ` : `<div class="p-4 text-center text-xs text-slate-400">لا توجد محركات مسجلة في ملاك هذه الوحدة.</div>`}
+    </div>
+
+    ${intercomHtml}
+  `;
+}
+
+function openAddCenterModal() {
+  showModal('إضافة مركز أو وحدة جديدة', `
+    <form onsubmit="saveNewCenter(event)" class="grid grid-cols-2 gap-3">
+      <div><label class="font-bold">اسم المركز / الوحدة</label><input id="ncName" required class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">النوع</label><select id="ncType" class="w-full border rounded p-2"><option>مركز اتصالات</option><option>مركز رئيسي</option><option>وحدة أونا</option><option>محطة جبلية / برج</option></select></div>
+      <div><label class="font-bold">الحالة</label><select id="ncStatus" class="w-full border rounded p-2"><option>بالخدمة</option><option>خارج الخدمة</option><option>خارج الخدمة (تخريب وسرقة)</option></select></div>
+      <div><label class="font-bold">استطاعة المحولة</label><input id="ncTr" value="100 kVA" class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">شركة المحرك</label><input id="ncEngBrand" value="إيفيكو" class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">استطاعة المحرك kVA</label><input id="ncEngKva" value="25" class="w-full border rounded p-2"></div>
+      <div class="col-span-2"><label class="font-bold">ملاحظات</label><input id="ncNotes" class="w-full border rounded p-2"></div>
+      <button type="submit" class="col-span-2 bg-teal-700 text-white py-2 rounded-lg font-bold">💾 إضافة المركز</button>
+    </form>
+  `);
+}
+
+function saveNewCenter(e) {
+  e.preventDefault();
+  const name = document.getElementById('ncName').value.trim();
+  const id = 'c_' + Date.now();
+  const engBrand = document.getElementById('ncEngBrand').value.trim();
+  const newC = mkC(id, name, {
+    type: document.getElementById('ncType').value,
+    status: document.getElementById('ncStatus').value,
+    tr: document.getElementById('ncTr').value,
+    notes: document.getElementById('ncNotes').value,
+    eng: engBrand ? [{ brand: engBrand, contract: '-', kva: document.getElementById('ncEngKva').value, count: 1, meterStart: 0, meterEnd: 0 }] : []
+  });
+  state.centers.push(newC);
+  state.dirSelectedId = id;
+  saveState();
+  populateCenterSelects();
+  closeModal();
+  changeGlobalCenter(id);
+}
+
+// ==================== 2. DAILY LOG (بدون مازوت مستلم اليوم) ====================
+function renderDailyLog() {
+  const c = getCenter();
+  const badge = document.getElementById('logExemptionBadge');
+  badge.textContent = c.exempt ? `معفى (${c.exemptHours})` : 'غير معفى من التقنين';
+  badge.className = c.exempt ? 'px-2 py-0.5 rounded font-bold bg-emerald-200 text-emerald-900' : 'px-2 py-0.5 rounded font-bold bg-slate-200 text-slate-700';
+  document.getElementById('logExemptionNote').textContent = c.exemptNote;
+
+  const tbody = document.getElementById('dailyLogTableBody');
+  if (!c.logs.length) {
+    tbody.innerHTML = `<tr><td colspan="12" class="p-6 text-center text-slate-400">لا توجد قيود يومية مسجلة بعد لهذا المركز. اضغط "+ إضافة سجل يوم جديد".</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = c.logs.map((row, idx) => {
+    const hours = Number(row.mEnd) - Number(row.mStart);
+    const used = Number(row.fStart) - Number(row.fEnd);
+    return `
+      <tr class="hover:bg-slate-50">
+        <td class="p-2.5 font-bold">${row.day} - ${row.dayName}</td>
+        <td class="p-2.5">${row.date}</td>
+        <td class="p-2.5 font-bold text-teal-800">${row.engine}</td>
+        <td class="p-2.5">${row.mStart}</td>
+        <td class="p-2.5">${row.mEnd}</td>
+        <td class="p-2.5 font-bold text-blue-700">${hours} س</td>
+        <td class="p-2.5">${row.fStart}</td>
+        <td class="p-2.5">${row.fEnd}</td>
+        <td class="p-2.5 font-bold text-amber-700">${used} لتر</td>
+        <td class="p-2.5">${row.maint || '-'}</td>
+        <td class="p-2.5 font-bold">${row.shift}</td>
+        <td class="p-2.5">
+          <button onclick="openEditLogModal(${idx})" class="text-teal-700 font-bold hover:underline">✏️ تعديل</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function openAddLogModal(editIdx = null) {
+  const c = getCenter();
+  const isEdit = editIdx !== null;
+  const row = isEdit ? c.logs[editIdx] : {
+    day: c.logs.length + 1, dayName: 'الثلاثاء', date: '2026-12-22',
+    engine: c.engines[0] ? `${c.engines[0].brand} ${c.engines[0].kva}kVA` : 'غير محدد',
+    mStart: c.logs.length ? c.logs[c.logs.length - 1].mEnd : (c.engines[0]?.meterEnd || 0),
+    mEnd: (c.logs.length ? c.logs[c.logs.length - 1].mEnd : (c.engines[0]?.meterEnd || 0)) + 5,
+    fStart: c.fuel.currentStock, fEnd: Math.max(0, c.fuel.currentStock - 15),
+    maint: '', shift: 'محمد العلي'
+  };
+  const engOpts = c.engines.length
+    ? c.engines.map(e => {
+        const label = `${e.brand} ${e.kva}kVA`;
+        return `<option value="${label}" ${row.engine === label ? 'selected' : ''}>${label} (تلقائي من الملاك)</option>`;
+      }).join('')
+    : `<option value="غير محدد">لا يوجد محرك بالملاك</option>`;
+
+  showModal(isEdit ? 'تعديل قيد السجل اليومي' : 'إضافة قيد سجل يومي جديد', `
+    <form onsubmit="saveLogRow(event, ${isEdit ? editIdx : 'null'})" class="grid grid-cols-2 gap-3">
+      <div><label class="font-bold">اليوم (رقم)</label><input id="logDay" type="number" value="${row.day}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">اسم اليوم</label><input id="logDayName" type="text" value="${row.dayName}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">التاريخ</label><input id="logDate" type="date" value="${row.date}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">المحرك (من ملاك المركز)</label><select id="logEngine" class="w-full border rounded p-2 bg-teal-50 font-bold">${engOpts}</select></div>
+      <div><label class="font-bold">العداد بداية اليوم</label><input id="logMStart" type="number" value="${row.mStart}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">العداد نهاية اليوم</label><input id="logMEnd" type="number" value="${row.mEnd}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">مازوت بداية اليوم</label><input id="logFStart" type="number" value="${row.fStart}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">مازوت نهاية اليوم</label><input id="logFEnd" type="number" value="${row.fEnd}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">مواد الصيانة / الزيت</label><input id="logMaint" list="maintMatList" value="${row.maint}" class="w-full border rounded p-2">
+        <datalist id="maintMatList">${state.options.maintenanceMaterials.map(m => `<option value="${m}">`).join('')}</datalist>
+      </div>
+      <div><label class="font-bold">اسم المناوب</label><input id="logShift" type="text" value="${row.shift}" class="w-full border rounded p-2" required></div>
+      <button type="submit" class="col-span-2 bg-teal-700 text-white py-2.5 rounded-lg font-bold">💾 حفظ</button>
+    </form>
+  `);
+}
+function openEditLogModal(idx) { openAddLogModal(idx); }
+
+function saveLogRow(e, idx) {
+  e.preventDefault();
+  const c = getCenter();
+  const obj = {
+    day: Number(document.getElementById('logDay').value),
+    dayName: document.getElementById('logDayName').value,
+    date: document.getElementById('logDate').value,
+    engine: document.getElementById('logEngine').value,
+    mStart: Number(document.getElementById('logMStart').value),
+    mEnd: Number(document.getElementById('logMEnd').value),
+    fStart: Number(document.getElementById('logFStart').value),
+    fEnd: Number(document.getElementById('logFEnd').value),
+    maint: document.getElementById('logMaint').value,
+    shift: document.getElementById('logShift').value
+  };
+  const used = obj.fStart - obj.fEnd;
+  if (idx !== null) {
+    const oldUsed = c.logs[idx].fStart - c.logs[idx].fEnd;
+    c.logs[idx] = obj;
+    c.fuel.monthlyUsed += (used - oldUsed);
+    c.fuel.dailyUsed = used;
+    c.fuel.currentStock = obj.fEnd;
+  } else {
+    c.logs.push(obj);
+    c.fuel.dailyUsed = used;
+    c.fuel.monthlyUsed += used;
+    c.fuel.currentStock = obj.fEnd;
+  }
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+function openEditExemptionModal() {
+  const c = getCenter();
+  showModal('تعديل حالة الإعفاء من التقنين والملاحظات', `
+    <form onsubmit="saveExemption(event)" class="space-y-3">
+      <label class="flex items-center gap-2 font-bold"><input id="exBool" type="checkbox" ${c.exempt ? 'checked' : ''}> المركز معفى من التقنين الكهربائي</label>
+      <div><label class="block font-bold mb-1">عدد / أوقات ساعات الإعفاء</label><input id="exHours" type="text" value="${c.exemptHours}" class="w-full border rounded p-2"></div>
+      <div><label class="block font-bold mb-1">ملاحظات تظهر لدى شعبة القدرة</label><textarea id="exNote" rows="3" class="w-full border rounded p-2">${c.exemptNote}</textarea></div>
+      <button type="submit" class="w-full bg-teal-700 text-white py-2 rounded-lg font-bold">💾 حفظ التعديل</button>
+    </form>
+  `);
+}
+
+function saveExemption(e) {
+  e.preventDefault();
+  const c = getCenter();
+  c.exempt = document.getElementById('exBool').checked;
+  c.exemptHours = document.getElementById('exHours').value;
+  c.exemptNote = document.getElementById('exNote').value;
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+// ==================== 3. CALIBRATION ====================
+function renderCalibration() {
+  const c = getCenter();
+  const tbody = document.getElementById('calibrationTableBody');
+  if (!c.calibrations.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">لا توجد تجارب معايرة مسجلة لهذا المركز. اضغط "+ إضافة تجربة معايرة".</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = c.calibrations.map((cal, idx) => `
+    <tr class="hover:bg-slate-50">
+      <td class="p-3 font-bold">${cal.engine}</td>
+      <td class="p-3">${cal.date}</td>
+      <td class="p-3"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 font-bold">${cal.period}</span></td>
+      <td class="p-3 font-mono font-bold">${cal.load}</td>
+      <td class="p-3">${cal.duration}</td>
+      <td class="p-3 font-bold text-amber-700">${cal.consumed} لتر</td>
+      <td class="p-3 text-slate-600">${cal.note}</td>
+      <td class="p-3"><button onclick="deleteCalibration(${idx})" class="text-rose-600 font-bold hover:underline">حذف</button></td>
+    </tr>
+  `).join('');
+}
+
+function openCalibrationModal() {
+  const c = getCenter();
+  const engOpts = c.engines.length
+    ? c.engines.map(e => `<option value="${e.brand} ${e.kva}kVA">${e.brand} ${e.kva}kVA</option>`).join('')
+    : `<option value="غير محدد">لا يوجد محرك بالملاك</option>`;
+  const timeOpts = state.options.calibTimes.map(t => `<option value="${t}">${t}</option>`).join('');
+  showModal('إضافة تجربة معايرة (في أي وقت من اليوم)', `
+    <form onsubmit="saveCalibration(event)" class="grid grid-cols-2 gap-3">
+      <div><label class="font-bold">المحرك (تلقائي)</label><select id="calEng" class="w-full border rounded p-2">${engOpts}</select></div>
+      <div><label class="font-bold">التاريخ</label><input id="calDate" type="date" value="2026-12-22" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">وقت إجراء التجربة</label><select id="calPeriod" class="w-full border rounded p-2">${timeOpts}</select></div>
+      <div><label class="font-bold">الحمل المطبق (R-S-T)</label><input id="calLoad" type="text" placeholder="10-2-0" value="10-2-0" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">مدة التجربة</label><input id="calDur" type="text" value="ساعة واحدة" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">الكمية المستهلكة (لتر)</label><input id="calCons" type="number" step="0.1" value="3.0" class="w-full border rounded p-2" required></div>
+      <div class="col-span-2"><label class="font-bold">الملاحظات</label><textarea id="calNote" rows="2" class="w-full border rounded p-2">يتم التغذية من محرك الديزل وتيار الشبكة النظامية حصراً</textarea></div>
+      <button type="submit" class="col-span-2 bg-teal-700 text-white py-2.5 rounded-lg font-bold">💾 حفظ تجربة المعايرة</button>
+    </form>
+  `);
+}
+
+function saveCalibration(e) {
+  e.preventDefault();
+  getCenter().calibrations.push({
+    engine: document.getElementById('calEng').value,
+    date: document.getElementById('calDate').value,
+    period: document.getElementById('calPeriod').value,
+    load: document.getElementById('calLoad').value,
+    duration: document.getElementById('calDur').value,
+    consumed: Number(document.getElementById('calCons').value),
+    note: document.getElementById('calNote').value
+  });
+  saveState();
+  closeModal();
+  renderAll();
+}
+function deleteCalibration(idx) {
+  getCenter().calibrations.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+// ==================== 4. FUEL RECEIPTS (مع إشعار + قابلية التعديل والحذف) ====================
+function submitFuelReceipt(e) {
+  e.preventDefault();
+  const c = getCenter();
+  const qty = Number(document.getElementById('recQty').value);
+  const recId = 'R-' + Date.now().toString().slice(-5);
+  const rec = {
+    id: recId,
+    date: document.getElementById('recDate').value,
+    qty,
+    qtyText: qty + ' لتر مازوت سوري فقط لا غير',
+    station: document.getElementById('recStation').value,
+    driver: document.getElementById('recDriver').value,
+    plate: document.getElementById('recPlate').value,
+    type: document.getElementById('recType').value,
+    powerOfficer: document.getElementById('recPowerOfficer').value,
+    head: document.getElementById('recHead').value
+  };
+  c.receipts.unshift(rec);
+  c.fuel.received += qty;
+  c.fuel.currentStock += qty;
+
+  // إرسال إشعار فوري للشاشة الرئيسية
+  state.notifications.unshift({
+    id: 'N-' + Date.now(),
+    centerId: c.id,
+    centerName: c.name,
+    qty: rec.qty,
+    station: rec.station,
+    driver: rec.driver,
+    plate: rec.plate,
+    date: rec.date,
+    roleLabel: state.role === 'head' ? 'رئيس المركز' : 'شعبة القدرة',
+    receiptId: recId,
+    read: false
+  });
+
+  saveState();
+  renderAll();
+  printFuelReceipt(0);
+}
+
+function renderReceiptsHistory() {
+  const c = getCenter();
+  const el = document.getElementById('receiptsHistoryList');
+  if (!c.receipts.length) {
+    el.innerHTML = `<div class="text-slate-400 text-center py-6">لا توجد إيصالات مسجلة بعد لهذا المركز.</div>`;
+    return;
+  }
+  el.innerHTML = c.receipts.map((r, idx) => `
+    <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="font-bold text-teal-900">${Number(r.qty).toLocaleString()} لتر — ${r.station}</div>
+        <div class="text-slate-600 text-[11px]">السائق: ${r.driver} | لوحة: ${r.plate} | التاريخ: ${r.date}</div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="openEditReceiptModal(${idx})" class="bg-white border border-teal-300 text-teal-800 px-2.5 py-1.5 rounded font-bold hover:bg-teal-50">✏️ تعديل</button>
+        <button onclick="printFuelReceipt(${idx})" class="bg-white border border-slate-300 px-2.5 py-1.5 rounded font-bold hover:bg-slate-100">🖨️ طباعة</button>
+        <button onclick="deleteReceipt(${idx})" class="bg-white border border-rose-200 text-rose-600 px-2 py-1.5 rounded font-bold hover:bg-rose-50">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openEditReceiptModal(idx) {
+  const c = getCenter();
+  const r = c.receipts[idx];
+  showModal(`تعديل إيصال استلام (${r.id}) – مركز ${c.name}`, `
+    <form onsubmit="saveEditedReceipt(event, ${idx})" class="grid grid-cols-2 gap-3">
+      <div><label class="font-bold">التاريخ</label><input id="edRecDate" type="date" value="${r.date}" required class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">الكمية المستلمة (لتر)</label><input id="edRecQty" type="number" min="1" value="${r.qty}" required class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">اسم الكازية المكلفة</label><input id="edRecStation" list="stationsList" value="${r.station}" required class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">اسم السائق</label><input id="edRecDriver" list="driversList" value="${r.driver}" required class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">رقم لوحة الصهريج</label><input id="edRecPlate" type="text" value="${r.plate}" required class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">نوع المادة</label><input id="edRecType" type="text" value="${r.type}" class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">مسؤول القدرة</label><input id="edRecOfficer" type="text" value="${r.powerOfficer}" class="w-full border rounded p-2"></div>
+      <div><label class="font-bold">رئيس المركز</label><input id="edRecHead" type="text" value="${r.head}" class="w-full border rounded p-2"></div>
+      <button type="submit" class="col-span-2 bg-teal-700 text-white py-2.5 rounded-lg font-bold">💾 حفظ التعديل وتحديث الرصيد</button>
+    </form>
+  `);
+}
+
+function saveEditedReceipt(e, idx) {
+  e.preventDefault();
+  const c = getCenter();
+  const oldRec = c.receipts[idx];
+  const oldQty = Number(oldRec.qty);
+  const newQty = Number(document.getElementById('edRecQty').value);
+  const diff = newQty - oldQty;
+
+  oldRec.date = document.getElementById('edRecDate').value;
+  oldRec.qty = newQty;
+  oldRec.qtyText = newQty + ' لتر مازوت سوري فقط لا غير';
+  oldRec.station = document.getElementById('edRecStation').value;
+  oldRec.driver = document.getElementById('edRecDriver').value;
+  oldRec.plate = document.getElementById('edRecPlate').value;
+  oldRec.type = document.getElementById('edRecType').value;
+  oldRec.powerOfficer = document.getElementById('edRecOfficer').value;
+  oldRec.head = document.getElementById('edRecHead').value;
+
+  c.fuel.received = Math.max(0, c.fuel.received + diff);
+  c.fuel.currentStock = Math.max(0, c.fuel.currentStock + diff);
+
+  // تحديث الإشعار المطابق إن وجد
+  const notif = (state.notifications || []).find(n => n.receiptId === oldRec.id);
+  if (notif) {
+    notif.qty = newQty;
+    notif.station = oldRec.station;
+    notif.driver = oldRec.driver;
+    notif.plate = oldRec.plate;
+    notif.date = oldRec.date;
+  }
+
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+function deleteReceipt(idx) {
+  const c = getCenter();
+  const r = c.receipts[idx];
+  if (!confirm(`هل تريد حذف إيصال الاستلام (${r.qty} لتر)؟ سيتم خصم الكمية من رصيد المركز.`)) return;
+  c.fuel.received = Math.max(0, c.fuel.received - Number(r.qty));
+  c.fuel.currentStock = Math.max(0, c.fuel.currentStock - Number(r.qty));
+  state.notifications = (state.notifications || []).filter(n => n.receiptId !== r.id);
+  c.receipts.splice(idx, 1);
+  saveState();
+  renderAll();
+}
+
+function printFuelReceipt(idx) {
+  const c = getCenter();
+  const r = c.receipts[idx];
+  if (!r) return;
+  const html = `
+    <div class="border-2 border-slate-800 p-6 space-y-6">
+      <div class="flex justify-between items-start border-b-2 border-slate-800 pb-4">
+        <div class="space-y-1 font-bold">
+          <div>الشركة السورية للاتصالات</div>
+          <div>فرع اتصالات حمص</div>
+          <div>مركز اتصالات: <span class="underline">${c.name}</span></div>
+        </div>
+        <div class="text-left font-extrabold text-lg text-teal-900">السورية للاتصالات<br><span class="text-xs tracking-widest">SYRIAN TELECOM</span></div>
+      </div>
+      <h2 class="text-center text-xl font-extrabold underline">إيصال استلام</h2>
+      <p class="leading-8 text-sm">
+        تم استلام وتفريغ كمية مازوت وقدرها (<strong>${r.qty}</strong>) لتر فقط (<strong>${r.qtyText}</strong>)
+        من الصهريج لوحة رقم (<strong>${r.plate}</strong>) يقوده السائق (<strong>${r.driver}</strong>)
+        والمكلف من قبل (<strong>${r.station}</strong>) وذلك لزوم عمل مجموعات توليد الكهرباء
+        في المركز بتاريخ <strong>${r.date}</strong> وعلى مسؤوليتنا، علماً بأن هذا الإيصال محفوظ لدى رئيس المركز.
+      </p>
+      <div class="flex justify-between pt-8 font-bold">
+        <div class="text-center">مسؤول القدرة<br><br>${r.powerOfficer}</div>
+        <div class="text-center">رئيس مركز اتصالات ${c.name}<br><br>${r.head}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('printDocContent').innerHTML = html;
+  const m = document.getElementById('printDocModal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+
+// ==================== 5. ASSETS & SOLAR ====================
+function renderAssetsEditor() {
+  const c = getCenter();
+  document.getElementById('assetsEditorContainer').innerHTML = `
+    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-3">
+      <h3 class="font-bold text-sm text-teal-900 border-b pb-2">البيانات العامة والتقنين والمحولة</h3>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="font-bold">اسم المركز</label><input id="asName" value="${c.name}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">حالة المركز</label>
+          <select id="asStatus" class="w-full border rounded p-2">
+            <option ${c.status === 'بالخدمة' ? 'selected' : ''}>بالخدمة</option>
+            <option ${c.status === 'خارج الخدمة' ? 'selected' : ''}>خارج الخدمة</option>
+            <option ${c.status === 'خارج الخدمة (تخريب وسرقة)' ? 'selected' : ''}>خارج الخدمة (تخريب وسرقة)</option>
+          </select>
+        </div>
+        <div><label class="font-bold">المحولة</label><input id="asTrans" value="${c.transformer}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">مانعة الصواعق</label><input id="asLight" value="${c.lightning}" class="w-full border rounded p-2"></div>
+        <div class="col-span-2"><label class="font-bold">المقومات</label><input id="asRect" value="${c.rectifiers}" class="w-full border rounded p-2"></div>
+      </div>
+      <div class="p-3 bg-emerald-50 rounded-lg border border-emerald-200 space-y-2">
+        <label class="flex items-center gap-2 font-bold"><input id="asExempt" type="checkbox" ${c.exempt ? 'checked' : ''}> معفى من التقنين الكهربائي</label>
+        <input id="asExHours" value="${c.exemptHours}" placeholder="عدد/أوقات ساعات الإعفاء" class="w-full border rounded p-2 bg-white">
+        <textarea id="asExNote" rows="2" class="w-full border rounded p-2 bg-white">${c.exemptNote}</textarea>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-3">
+      <h3 class="font-bold text-sm text-teal-900 border-b pb-2">منظومة الطاقة الشمسية والبطاريات</h3>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="col-span-2"><label class="flex items-center gap-2 font-bold"><input id="asHasSolar" type="checkbox" ${c.solar.hasSolar ? 'checked' : ''}> يوجد منظومة طاقة شمسية</label></div>
+        <div><label class="font-bold">عدد الألواح الشمسية</label><input id="asPanels" type="number" value="${c.solar.panels}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">استطاعة اللوح (واط)</label><input id="asPanelW" type="number" value="${c.solar.panelWatt}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">نوع الفاز</label><input id="asPhase" value="${c.solar.phase}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">الإنفرتر / المنظم</label><input id="asInv" value="${c.solar.inverter}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">عدد البطاريات</label><input id="asBatCount" type="number" value="${c.batteries.count}" class="w-full border rounded p-2"></div>
+        <div><label class="font-bold">نوع البطاريات وسعتها</label><input id="asBatType" value="${c.batteries.type}" class="w-full border rounded p-2"></div>
+        <div class="col-span-2"><label class="font-bold">حالة البطاريات</label><input id="asBatCond" value="${c.batteries.condition}" class="w-full border rounded p-2"></div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-2 bg-white rounded-xl p-5 shadow-sm border border-slate-200 space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-sm text-teal-900">ملاك المحركات (تُجلب تلقائياً للسجل اليومي والمعايرة)</h3>
+        <button onclick="addEngineToCenter()" class="bg-teal-100 text-teal-800 px-3 py-1 rounded font-bold">+ إضافة محرك</button>
+      </div>
+      <div class="space-y-2">
+        ${c.engines.length ? c.engines.map((e, i) => `
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-2 bg-slate-50 rounded border">
+            <input value="${e.brand}" onchange="getCenter().engines[${i}].brand=this.value; saveState()" class="border rounded p-1.5" placeholder="الشركة">
+            <input value="${e.contract}" onchange="getCenter().engines[${i}].contract=this.value; saveState()" class="border rounded p-1.5" placeholder="العقد">
+            <input value="${e.kva}" onchange="getCenter().engines[${i}].kva=this.value; saveState()" class="border rounded p-1.5" placeholder="الاستطاعة kVA">
+            <input type="number" value="${e.count}" onchange="getCenter().engines[${i}].count=Number(this.value); saveState()" class="border rounded p-1.5" placeholder="العدد">
+            <button onclick="getCenter().engines.splice(${i},1); saveState(); renderAll()" class="text-rose-600 font-bold">حذف</button>
+          </div>
+        `).join('') : '<div class="text-slate-400 text-center py-2">لا توجد محركات مسجلة لهذا المركز.</div>'}
+      </div>
+    </div>
+  `;
+}
+
+function addEngineToCenter() {
+  getCenter().engines.push({ brand: 'بيركينز', contract: 'الغدير', kva: '60', count: 1, meterStart: 0, meterEnd: 0 });
+  saveState();
+  renderAll();
+}
+
+function saveAssetsChanges() {
+  const c = getCenter();
+  c.name = document.getElementById('asName').value;
+  c.status = document.getElementById('asStatus').value;
+  c.transformer = document.getElementById('asTrans').value;
+  c.lightning = document.getElementById('asLight').value;
+  c.rectifiers = document.getElementById('asRect').value;
+  c.exempt = document.getElementById('asExempt').checked;
+  c.exemptHours = document.getElementById('asExHours').value;
+  c.exemptNote = document.getElementById('asExNote').value;
+  c.solar.hasSolar = document.getElementById('asHasSolar').checked;
+  c.solar.panels = Number(document.getElementById('asPanels').value);
+  c.solar.panelWatt = Number(document.getElementById('asPanelW').value);
+  c.solar.phase = document.getElementById('asPhase').value;
+  c.solar.inverter = document.getElementById('asInv').value;
+  c.batteries.count = Number(document.getElementById('asBatCount').value);
+  c.batteries.type = document.getElementById('asBatType').value;
+  c.batteries.condition = document.getElementById('asBatCond').value;
+  saveState();
+  populateCenterSelects();
+  renderAll();
+  alert('تم حفظ تعديلات الملاك بنجاح!');
+}
+
+// ==================== 6. MAINTENANCE ====================
+function renderMaintenance() {
+  const stages = ['طلب رئيس المركز', 'بيان توفر المخزن', 'الكشف الفني الواقعي', 'لجنة الشراء', 'الموازنة', 'موافقة مدير الفرع'];
+  document.getElementById('maintenanceTableBody').innerHTML = state.maintenanceRequests.map((r, i) => `
+    <tr class="hover:bg-slate-50">
+      <td class="p-2.5 font-bold">${r.id}</td>
+      <td class="p-2.5 font-bold text-teal-800">${r.center}</td>
+      <td class="p-2.5">${r.type}</td>
+      <td class="p-2.5">${r.items}</td>
+      <td class="p-2.5 font-bold">${r.cost}</td>
+      <td class="p-2.5">
+        <select onchange="state.maintenanceRequests[${i}].stage=this.value; saveState()" class="border rounded px-2 py-1 bg-amber-50 font-bold text-amber-900">
+          ${stages.map(st => `<option ${r.stage === st ? 'selected' : ''}>${st}</option>`).join('')}
+        </select>
+      </td>
+      <td class="p-2.5"><button onclick="printOfficialDoc('purchaseForm', ${i})" class="text-teal-700 font-bold hover:underline">📄 نموذج فـ</button></td>
+    </tr>
+  `).join('');
+}
+
+function openMaintenanceModal() {
+  showModal('طلب شراء / إصلاح جديد (نموذج فـ)', `
+    <form onsubmit="saveMaintenanceReq(event)" class="space-y-3">
+      <div><label class="font-bold">المركز</label><input id="mCenter" value="${getCenter().name}" class="w-full border rounded p-2" required></div>
+      <div><label class="font-bold">النوع</label><select id="mType" class="w-full border rounded p-2"><option>شراء</option><option>إصلاح</option></select></div>
+      <div><label class="font-bold">بيان المواد / الأعمال</label><textarea id="mItems" rows="2" class="w-full border rounded p-2" required placeholder="مثال: تبديل رولمان بلي + صيانة طارئة"></textarea></div>
+      <div><label class="font-bold">القيمة التقديرية</label><input id="mCost" value="3,500,000 ل.س" class="w-full border rounded p-2"></div>
+      <button type="submit" class="w-full bg-teal-700 text-white py-2 rounded-lg font-bold">رفع الطلب</button>
+    </form>
+  `);
+}
+
+function saveMaintenanceReq(e) {
+  e.preventDefault();
+  state.maintenanceRequests.unshift({
+    id: 'REQ-2026-0' + (state.maintenanceRequests.length + 1),
+    center: document.getElementById('mCenter').value,
+    type: document.getElementById('mType').value,
+    items: document.getElementById('mItems').value,
+    cost: document.getElementById('mCost').value,
+    stage: 'طلب رئيس المركز'
+  });
+  saveState();
+  closeModal();
+  renderAll();
+}
+
+function printOfficialDoc(type, idx = 0) {
+  const c = getCenter();
+  let html = '';
+  if (type === 'techAccept') {
+    html = `
+      <div class="border p-6 space-y-4">
+        <div class="text-center font-extrabold text-base">الشركة السورية للاتصالات – فرع اتصالات حمص<br>محضر استلام فني للمحرك – مركز ${c.name}</div>
+        <p>بتاريخ ____ / ____ / 2026 قامت اللجنة المسؤولة عن استلام الأعمال فنياً بمعاينة القطع والأعمال المنفذة كما يلي:</p>
+        <table class="w-full border-collapse border border-slate-700 text-center">
+          <tr class="bg-slate-100"><th class="border border-slate-700 p-1">م</th><th class="border border-slate-700 p-1">بيان الأعمال</th><th class="border border-slate-700 p-1">الوحدة</th><th class="border border-slate-700 p-1">الكمية</th></tr>
+          <tr><td class="border border-slate-700 p-2">1</td><td class="border border-slate-700 p-2">صيانة وتبديل فلاتر وزيت محرك ${c.engines[0]?.brand || ''}</td><td class="border border-slate-700 p-2">مقطوع</td><td class="border border-slate-700 p-2">1</td></tr>
+        </table>
+        <p>وبعد القيام بتجريب المحرك وتحميله كانت النتائج طبيعية وجيدة وهي صالحة فنياً للعمل والتركيب.</p>
+        <div class="grid grid-cols-3 gap-4 pt-6 text-center font-bold">
+          <div>فني من المركز</div><div>رئيس المركز</div><div>فني القدرة بالفرع</div>
+          <div>رئيس شعبة القدرة</div><div>رئيس دائرة التشغيل</div><div>مصدق: مدير فرع اتصالات حمص</div>
+        </div>
+      </div>`;
+  } else if (type === 'installScrap') {
+    html = `
+      <div class="border p-6 space-y-4">
+        <div class="text-center font-extrabold text-base">الشركة السورية للاتصالات – فرع اتصالات حمص<br>محضر تركيب وتنسيق</div>
+        <p>بتاريخ ____ / ____ / 2026 تم تركيب القطع التبديلية المبينة أدناه على الآلية/المحرك العائد لمركز <strong>${c.name}</strong> وسلمت القطع المنسقة لأمين المستودع:</p>
+        <div class="font-bold">أولاً: المواد المركبة</div>
+        <table class="w-full border-collapse border border-slate-700 text-center">
+          <tr class="bg-slate-100"><th class="border p-1">م</th><th class="border p-1">اسم المادة</th><th class="border p-1">الوحدة</th><th class="border p-1">الكمية</th><th class="border p-1">القيمة الإجمالية</th></tr>
+          <tr><td class="border p-2">1</td><td class="border p-2">بطارية / قطعة تبديلية</td><td class="border p-2">عدد</td><td class="border p-2">1</td><td class="border p-2">---</td></tr>
+        </table>
+        <div class="grid grid-cols-3 gap-4 pt-6 text-center font-bold">
+          <div>القائم بالعمل (الميكانيكي)</div><div>المسؤول عن الآلية</div><div>أمين المستودع</div>
+        </div>
+      </div>`;
+  } else {
+    const req = state.maintenanceRequests[idx];
+    html = `
+      <div class="border p-6 space-y-4">
+        <div class="text-center font-extrabold text-base">الشركة السورية للاتصالات – فرع اتصالات حمص (نموذج فـ / شراء - إصلاح)</div>
+        <div><strong>السيد مدير فرع اتصالات حمص:</strong> يرجى الموافقة على (${req.type}) ما يلي لمركز <strong>${req.center}</strong>:</div>
+        <div class="p-3 border bg-slate-50 font-bold">${req.items}</div>
+        <div>القيمة التقديرية: <strong>${req.cost}</strong> | المرحلة الحالية: <strong>${req.stage}</strong></div>
+        <div class="grid grid-cols-2 gap-4 pt-6 font-bold text-center border-t">
+          <div>رئيس الدائرة / المركز</div><div>رئيس شعبة العقود والمشتريات</div>
+          <div>رئيس دائرة الشؤون المالية والمشتريات</div><div>مدير فرع اتصالات حمص (موافق / غير موافق)</div>
+        </div>
+      </div>`;
+  }
+  document.getElementById('printDocContent').innerHTML = html;
+  const m = document.getElementById('printDocModal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+
+// ==================== 7. REPORTS ====================
+function renderReportPreview() {
+  const scope = document.getElementById('reportScope').value;
+  document.getElementById('reportCenterWrap').style.display = scope === 'single' ? 'block' : 'none';
+  const rType = document.getElementById('reportType').value;
+  const period = document.getElementById('reportPeriodTitle').value;
+  const showHeader = document.getElementById('optShowHeader').checked;
+  const showCalib = document.getElementById('optShowCalib').checked;
+  const showNotes = document.getElementById('optShowNotes').checked;
+  const showSign = document.getElementById('optShowSign').checked;
+  const c = getCenter(document.getElementById('reportCenterSelect').value);
+
+  let html = '';
+  if (showHeader) {
+    html += `
+      <div class="flex justify-between items-center border-b-2 border-slate-800 pb-3 mb-4">
+        <div class="font-bold"><div>الشركة السورية للاتصالات – فرع اتصالات حمص</div><div>${scope === 'single' ? 'مركز اتصالات: ' + c.name : 'تقرير تجميعي لكافة المراكز والوحدات (' + state.centers.length + ')'}</div></div>
+        <div class="font-extrabold text-teal-900 text-base">السورية للاتصالات<br><span class="text-[10px]">SYRIAN TELECOM</span></div>
+      </div>`;
+  }
+
+  if (scope === 'single') {
+    if (rType === 'dieselAndCalib' || rType === 'fuelSummary') {
+      html += `<h3 class="text-center font-extrabold text-sm mb-3">جدول جرد مادة المازوت خلال ${period} – مركز ${c.name}</h3>`;
+      html += `
+        <table class="w-full border-collapse border border-slate-700 text-center mb-5">
+          <tr class="bg-slate-100 font-bold">
+            <th class="border border-slate-700 p-1.5">نوع المحرك واستطاعته</th>
+            <th class="border border-slate-700 p-1.5">العداد بداية الشهر</th>
+            <th class="border border-slate-700 p-1.5">العداد نهاية الشهر</th>
+            <th class="border border-slate-700 p-1.5">عدد ساعات العمل</th>
+            <th class="border border-slate-700 p-1.5">مازوت بداية الشهر</th>
+            <th class="border border-slate-700 p-1.5">الكمية المستلمة</th>
+            <th class="border border-slate-700 p-1.5">المستهلكة (الشهري)</th>
+            <th class="border border-slate-700 p-1.5">نهاية الشهر</th>
+          </tr>
+          ${(c.engines.length ? c.engines : [{ brand: 'لا يوجد محرك', kva: '-', meterStart: 0, meterEnd: 0 }]).map(e => `
+            <tr>
+              <td class="border border-slate-700 p-2 font-bold">${e.brand} ${e.kva !== '-' ? e.kva + 'kVA' : ''}</td>
+              <td class="border border-slate-700 p-2">${e.meterStart}</td>
+              <td class="border border-slate-700 p-2">${e.meterEnd}</td>
+              <td class="border border-slate-700 p-2 font-bold">${e.meterEnd - e.meterStart}</td>
+              <td class="border border-slate-700 p-2">${c.fuel.startMonth}</td>
+              <td class="border border-slate-700 p-2">${c.fuel.received || '-'}</td>
+              <td class="border border-slate-700 p-2 font-bold text-teal-800">${c.fuel.monthlyUsed}</td>
+              <td class="border border-slate-700 p-2 font-bold">${c.fuel.currentStock}</td>
+            </tr>
+          `).join('')}
+        </table>`;
+      if (showCalib && c.calibrations.length) {
+        html += `<h4 class="font-bold mb-2">جداول تجارب المعايرة:</h4>
+          <table class="w-full border-collapse border border-slate-700 text-center mb-5">
+            <tr class="bg-slate-100 font-bold">
+              <th class="border border-slate-700 p-1.5">المحرك</th><th class="border border-slate-700 p-1.5">التاريخ</th>
+              <th class="border border-slate-700 p-1.5">الحمل المطبق</th><th class="border border-slate-700 p-1.5">المدة</th>
+              <th class="border border-slate-700 p-1.5">المستهلكة</th><th class="border border-slate-700 p-1.5">وقت التجربة</th><th class="border border-slate-700 p-1.5">الملاحظات</th>
+            </tr>
+            ${c.calibrations.map(cal => `
+              <tr>
+                <td class="border border-slate-700 p-1.5">${cal.engine}</td><td class="border border-slate-700 p-1.5">${cal.date}</td>
+                <td class="border border-slate-700 p-1.5">${cal.load}</td><td class="border border-slate-700 p-1.5">${cal.duration}</td>
+                <td class="border border-slate-700 p-1.5 font-bold">${cal.consumed}</td><td class="border border-slate-700 p-1.5">${cal.period}</td>
+                <td class="border border-slate-700 p-1.5">${cal.note}</td>
+              </tr>
+            `).join('')}
+          </table>`;
+      }
+    } else {
+      html += `<h3 class="text-center font-extrabold text-sm mb-3">تقرير ملاك المركز والطاقة الشمسية والإعفاء – ${c.name}</h3>
+        <div class="grid grid-cols-2 gap-3 border p-4 rounded mb-4">
+          <div><strong>الحالة:</strong> ${c.status}</div>
+          <div><strong>المحولة:</strong> ${c.transformer}</div>
+          <div><strong>مانعة الصواعق:</strong> ${c.lightning}</div>
+          <div><strong>المقومات:</strong> ${c.rectifiers}</div>
+          <div><strong>الطاقة الشمسية:</strong> ${c.solar.hasSolar ? `${c.solar.panels} لوح (${c.solar.panelWatt}W) - ${c.solar.phase}` : 'لا يوجد'}</div>
+          <div><strong>البطاريات:</strong> ${c.batteries.count} (${c.batteries.type}) - ${c.batteries.condition}</div>
+        </div>`;
+    }
+  } else {
+    html += `<h3 class="text-center font-extrabold text-sm mb-3">التقرير التجميعي لجميع مراكز ووحدات فرع اتصالات حمص (${period})</h3>`;
+    html += `
+      <table class="w-full border-collapse border border-slate-700 text-center mb-5">
+        <tr class="bg-slate-100 font-bold">
+          <th class="border border-slate-700 p-1.5">#</th>
+          <th class="border border-slate-700 p-1.5">المركز / الوحدة</th>
+          <th class="border border-slate-700 p-1.5">الحالة</th>
+          <th class="border border-slate-700 p-1.5">المحركات</th>
+          <th class="border border-slate-700 p-1.5">الطاقة الشمسية</th>
+          <th class="border border-slate-700 p-1.5">البطاريات</th>
+          <th class="border border-slate-700 p-1.5">الصرف اليومي</th>
+          <th class="border border-slate-700 p-1.5">الصرف الشهري</th>
+          <th class="border border-slate-700 p-1.5">الرصيد</th>
+          ${showNotes ? '<th class="border border-slate-700 p-1.5">ملاحظات والتقنين</th>' : ''}
+        </tr>
+        ${state.centers.map((item, i) => `
+          <tr>
+            <td class="border border-slate-700 p-1">${i + 1}</td>
+            <td class="border border-slate-700 p-1 font-bold">${item.name}</td>
+            <td class="border border-slate-700 p-1">${item.status}</td>
+            <td class="border border-slate-700 p-1">${item.engines.length ? item.engines.map(e => `${e.brand} ${e.kva}×${e.count}`).join('، ') : '-'}</td>
+            <td class="border border-slate-700 p-1">${item.solar.hasSolar ? item.solar.phase : 'لا يوجد'}</td>
+            <td class="border border-slate-700 p-1">${item.batteries.type}</td>
+            <td class="border border-slate-700 p-1 font-bold text-amber-700">${item.fuel.dailyUsed}</td>
+            <td class="border border-slate-700 p-1 font-bold text-teal-800">${item.fuel.monthlyUsed}</td>
+            <td class="border border-slate-700 p-1 font-bold">${item.fuel.currentStock}</td>
+            ${showNotes ? `<td class="border border-slate-700 p-1">${item.exempt ? 'معفى (' + item.exemptHours + ') - ' : ''}${item.notes || item.exemptNote}</td>` : ''}
+          </tr>
+        `).join('')}
+        <tr class="bg-teal-50 font-extrabold">
+          <td colspan="6" class="border border-slate-700 p-2">الإجمالي العام على مستوى فرع حمص</td>
+          <td class="border border-slate-700 p-2">${state.centers.reduce((s, x) => s + x.fuel.dailyUsed, 0).toLocaleString()}</td>
+          <td class="border border-slate-700 p-2">${state.centers.reduce((s, x) => s + x.fuel.monthlyUsed, 0).toLocaleString()}</td>
+          <td class="border border-slate-700 p-2">${state.centers.reduce((s, x) => s + x.fuel.currentStock, 0).toLocaleString()}</td>
+          ${showNotes ? '<td class="border border-slate-700 p-2">---</td>' : ''}
+        </tr>
+      </table>`;
+  }
+
+  if (showNotes && scope === 'single') {
+    html += `<div class="p-2.5 bg-slate-50 border border-slate-400 rounded mb-4"><strong>ملاحظات الإعفاء من التقنين والتغذية:</strong> ${c.exempt ? 'معفى (' + c.exemptHours + ')' : 'غير معفى'} — ${c.exemptNote} ${c.notes ? '| ' + c.notes : ''}</div>`;
+  }
+  if (showSign) {
+    html += `
+      <div class="grid grid-cols-3 gap-4 pt-6 text-center font-bold border-t border-slate-300">
+        <div>أعضاء اللجنة</div><div>شعبة القدرة</div><div>رئيس المركز / الفرع</div>
+      </div>`;
+  }
+  document.getElementById('reportPreviewArea').innerHTML = html;
+}
+
+function exportReportCSV() {
+  const rows = [['المركز / الوحدة', 'الحالة', 'المحولة', 'المحركات', 'الطاقة الشمسية', 'البطاريات', 'الصرف اليومي', 'الصرف الشهري', 'الرصيد المتبقي', 'معفى من التقنين', 'الملاحظات']];
+  state.centers.forEach(c => rows.push([
+    `"${c.name}"`,
+    `"${c.status}"`,
+    `"${c.transformer}"`,
+    `"${c.engines.map(e => `${e.brand} ${e.kva}×${e.count}`).join(' + ')}"`,
+    `"${c.solar.hasSolar ? c.solar.phase : 'لا يوجد'}"`,
+    `"${c.batteries.type}"`,
+    c.fuel.dailyUsed,
+    c.fuel.monthlyUsed,
+    c.fuel.currentStock,
+    c.exempt ? 'نعم' : 'لا',
+    `"${(c.notes || c.exemptNote).replace(/"/g, '""')}"`
+  ]));
+  const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'homs-power-all-centers.csv';
+  a.click();
+}
+
+// ==================== 8. SETTINGS ====================
+function renderSettings() {
+  const labels = {
+    stations: 'الكازيات المكلفة', drivers: 'أسماء السائقين',
+    engineBrands: 'شركات المحركات', batteryTypes: 'أنواع البطاريات',
+    maintenanceMaterials: 'مواد الصيانة والزيوت', calibTimes: 'أوقات تجربة المعايرة'
+  };
+  document.getElementById('settingsListsGrid').innerHTML = Object.keys(state.options).map(key => `
+    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
+      <div class="font-bold text-sm text-teal-900 border-b pb-1">${labels[key]}</div>
+      <div class="space-y-1 max-h-40 overflow-y-auto scroll-thin">
+        ${state.options[key].map((val, idx) => `
+          <div class="flex items-center justify-between bg-slate-50 px-2 py-1 rounded">
+            <input value="${val}" onchange="state.options['${key}'][${idx}]=this.value; saveState(); populateDatalists()" class="bg-transparent w-full outline-none font-semibold">
+            <button onclick="state.options['${key}'].splice(${idx},1); saveState(); renderSettings(); populateDatalists()" class="text-rose-500 font-bold px-1">✕</button>
+          </div>
+        `).join('')}
+      </div>
+      <div class="flex gap-1 pt-1">
+        <input id="newOpt-${key}" placeholder="أضف خياراً جديداً..." class="border rounded px-2 py-1 flex-1">
+        <button onclick="addOption('${key}')" class="bg-teal-700 text-white px-2.5 py-1 rounded font-bold">+</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function addOption(key) {
+  const inp = document.getElementById('newOpt-' + key);
+  if (inp.value.trim()) {
+    state.options[key].push(inp.value.trim());
+    inp.value = '';
+    saveState();
+    renderSettings();
+    populateDatalists();
+  }
+}
+
+// ==================== MODAL HELPERS ====================
+function showModal(title, bodyHtml) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = bodyHtml;
+  const m = document.getElementById('appModal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+function closeModal() {
+  const m = document.getElementById('appModal');
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+window.onload = init;
+</script>
+</body>
+</html>
+
+
