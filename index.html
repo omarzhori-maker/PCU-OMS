@@ -8,7 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'><rect width='128' height='128' rx='28' fill='%230f766e'/><text x='64' y='84' font-size='72' text-anchor='middle' fill='%23fbbf24'>⚡</text></svg>" />
-  <link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;شعبة القدرة - فرع اتصالات حمص&quot;,&quot;short_name&quot;:&quot;شعبة القدرة&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;dir&quot;:&quot;rtl&quot;,&quot;lang&quot;:&quot;ar&quot;,&quot;background_color&quot;:&quot;%23f1f5f9&quot;,&quot;theme_color&quot;:&quot;%230f766e&quot;}" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>نظام شعبة القدرة - فرع اتصالات حمص</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -25,6 +27,9 @@
     .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     input, select, textarea, button { font-family: inherit; }
     .touch-btn { min-height: 44px; }
+    .req-status-group summary, .req-center-group summary { list-style: none; }
+    .req-status-group summary::-webkit-details-marker, .req-center-group summary::-webkit-details-marker { display: none; }
+    .req-status-group[open] > summary .req-chev, .req-center-group[open] > summary .req-chev { transform: rotate(-90deg); }
   </style>
 </head>
 <body class="text-slate-800">
@@ -58,7 +63,8 @@
         <button type="button" onclick="fillDemo('tech')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>tech</b>: فني الفرع</button>
         <button type="button" onclick="fillDemo('akrad_head')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>akrad_head</b>: رئيس مركز</button>
         <button type="button" onclick="fillDemo('akrad_shift')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>akrad_shift</b>: مناوب مركز</button>
-        <button type="button" onclick="fillDemo('observer')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50 col-span-2"><b>observer</b>: الإدارة / المراقب (مدير الفرع / الشؤون المالية)</button>
+        <button type="button" onclick="fillDemo('warehouse')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>warehouse</b>: رئيس المستودع</button>
+        <button type="button" onclick="fillDemo('observer')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>observer</b>: الإدارة / المراقب (مدير الفرع / الشؤون المالية)</button>
       </div>
     </div>
   </div>
@@ -87,6 +93,7 @@
           <span>🔔</span>
           <span id="headerNotifBadge" class="bg-amber-500 text-slate-950 font-extrabold text-[10px] px-1.5 rounded-full">0</span>
         </button>
+        <span id="syncStatus" class="hidden items-center bg-teal-800 px-2 py-2 rounded-xl text-[10px] font-bold" title="حالة المزامنة السحابية"></span>
         <div class="hidden md:flex items-center gap-2 bg-teal-800 px-3 py-1.5 rounded-xl text-xs">
           <span>المركز:</span>
           <select id="globalCenterSelect" onchange="changeGlobalCenter(this.value)" class="bg-teal-950 text-white border border-teal-600 rounded-lg px-2 py-1 font-bold outline-none max-w-[180px]"></select>
@@ -136,8 +143,23 @@
           <span>🔋</span><span>ملاك المركز والطاقة الشمسية</span>
         </button>
         <button onclick="switchView('maintenance')" data-view="maintenance" class="nav-btn touch-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-teal-50 transition">
-          <span>🛠️</span><span>الصيانة والزيوت والطلبات</span>
+          <span>🛠️</span><span>الصيانة الدورية</span>
         </button>
+        <button onclick="switchView('oil')" data-view="oil" class="nav-btn touch-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-teal-50 transition">
+          <span>🛢️</span><span>الزيوت والتبديل</span>
+          <span id="sidebarOilBadge" class="hidden bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold mr-auto">0</span>
+        </button>
+        <button onclick="switchView('requests')" data-view="requests" class="nav-btn touch-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-teal-50 transition">
+          <span>📋</span><span>الطلبات (شراء / صيانة)</span>
+          <span id="sidebarReqBadge" class="hidden bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold mr-auto">0</span>
+        </button>
+        <button onclick="switchView('contractors')" data-view="contractors" class="nav-btn touch-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm hover:bg-teal-50 transition">
+          <span>👷</span><span>المتعهدون</span>
+        </button>
+        <div class="border-t border-slate-100 my-2 pt-2">
+          <div class="text-[11px] font-bold text-slate-400 px-3 py-1">المتعهدون وأرقام الهاتف</div>
+          <div id="sidebarContractorsList" class="space-y-1 px-1 max-h-48 overflow-y-auto scroll-thin text-xs"></div>
+        </div>
 
         <div class="border-t border-slate-100 my-2 pt-2">
           <div class="text-[11px] font-bold text-slate-400 px-3 py-1">التقارير والإدارة</div>
@@ -186,6 +208,7 @@
         </div>
 
         <div id="fuelNotificationsPanel" class="bg-white rounded-2xl p-4 border border-amber-300 shadow-sm space-y-2.5"></div>
+        <div id="oilAlertsPanel" class="bg-white rounded-2xl p-4 border border-rose-300 shadow-sm space-y-2.5"></div>
 
         <!-- KPI Cards -->
         <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
@@ -361,7 +384,7 @@
                   <th class="p-2.5">مازوت بداية</th>
                   <th class="p-2.5">مازوت نهاية</th>
                   <th class="p-2.5">المصروف</th>
-                  <th class="p-2.5">الصيانة / الزيت</th>
+                  <th class="p-2.5">الصيانة</th>
                   <th class="p-2.5">المناوب</th>
                   <th class="p-2.5">تعديل</th>
                 </tr>
@@ -454,54 +477,134 @@
       <section id="view-maintenance" class="view-section hidden space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">الصيانة الدورية والزيوت والطلبات</h2>
-            <p class="text-xs text-slate-500">تتبع الزيوت، طلبات الشراء والإصلاح (نموذج فـ)، ومحاضر الاستلام الفني والتركيب</p>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">الصيانة الدورية – <span class="currentCenterName text-teal-700"></span></h2>
+            <p class="text-xs text-slate-500">أعمال الصيانة المسجلة في السجل اليومي ومحاضر الاستلام الفني والتركيب. الزيوت لها صفحة خاصة.</p>
           </div>
-          <button id="btnNewMaintReq" onclick="openMaintenanceModal()" class="w-full sm:w-auto touch-btn bg-teal-700 hover:bg-teal-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">+ طلب شراء / إصلاح جديد</button>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button onclick="switchView('requests')" class="flex-1 sm:flex-none touch-btn bg-teal-700 hover:bg-teal-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">📋 طلبات الشراء والصيانة</button>
+            <button onclick="switchView('oil')" class="flex-1 sm:flex-none touch-btn bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">🛢️ صفحة الزيوت</button>
+          </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
           <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="font-bold text-slate-500">حالة الزيت – محرك المركز الحالي</div>
-            <div class="text-lg font-extrabold text-teal-800 mt-1">185 / 250 ساعة</div>
-            <div class="w-full bg-slate-100 h-2.5 rounded-full mt-2 overflow-hidden"><div class="bg-teal-600 h-2.5" style="width: 74%"></div></div>
-            <div class="text-[11px] text-slate-500 mt-2">متبقي 65 ساعة لموعد تبديل الزيت والفلتر</div>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-            <div class="font-bold text-slate-500">رصيد الزيوت بالمركز</div>
-            <div class="text-lg font-extrabold text-slate-800 mt-1">40 لتر (15W40)</div>
-            <div class="text-[11px] text-emerald-700 mt-2">✓ متوفر لتبديلتين قادمتين</div>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-2">
             <div class="font-bold text-slate-500">محاضر الاستلام والتركيب الرسمية</div>
-            <div class="flex gap-2">
+            <div class="flex gap-2 mt-2">
               <button onclick="printOfficialDoc('techAccept')" class="flex-1 touch-btn bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded-xl font-bold">📄 استلام فني</button>
               <button onclick="printOfficialDoc('installScrap')" class="flex-1 touch-btn bg-slate-100 hover:bg-slate-200 text-slate-800 py-2 rounded-xl font-bold">📄 تركيب وتنسيق</button>
             </div>
           </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="font-bold text-slate-500">ملخص الصيانة</div>
+            <div id="maintSummary" class="text-sm font-extrabold text-teal-800 mt-1"></div>
+          </div>
         </div>
 
-        <div id="maintenanceCards" class="md:hidden space-y-3"></div>
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 text-xs overflow-hidden">
+          <details id="maintCenterReqsDetails">
+            <summary class="cursor-pointer select-none px-4 py-3 bg-slate-50 font-extrabold text-teal-900 flex items-center justify-between gap-2">
+              <span>📋 طلبات المركز – الشراء والصيانة</span>
+              <span id="maintCenterReqsCount" class="text-[11px] font-bold text-slate-500"></span>
+            </summary>
+            <div id="maintCenterReqsList" class="p-3 space-y-2"></div>
+          </details>
+        </div>
+
+        <div id="maintLogCards" class="md:hidden space-y-3"></div>
 
         <div class="hidden md:block bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
-          <h3 class="font-bold text-sm text-slate-800 mb-3">طلبات الصيانة والشراء والإصلاح (نموذج فـ)</h3>
+          <h3 class="font-bold text-sm text-slate-800 mb-3">أعمال الصيانة المسجلة في السجل اليومي للمركز</h3>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right border-collapse">
               <thead>
                 <tr class="bg-slate-100 text-slate-700 border-b">
-                  <th class="p-2.5">رقم الطلب</th>
-                  <th class="p-2.5">المركز</th>
-                  <th class="p-2.5">النوع</th>
-                  <th class="p-2.5">بيان المواد / الأعمال</th>
-                  <th class="p-2.5">القيمة التقديرية</th>
-                  <th class="p-2.5">المرحلة الحالية</th>
-                  <th class="p-2.5">النموذج</th>
+                  <th class="p-2.5">التاريخ</th>
+                  <th class="p-2.5">اليوم</th>
+                  <th class="p-2.5">المحرك</th>
+                  <th class="p-2.5">أعمال الصيانة</th>
+                  <th class="p-2.5">المناوب</th>
                 </tr>
               </thead>
-              <tbody id="maintenanceTableBody" class="divide-y divide-slate-100"></tbody>
+              <tbody id="maintLogTableBody" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
+      </section>
+
+      <!-- ==================== 7b. OIL ==================== -->
+      <section id="view-oil" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">الزيوت – التبديل والإضافة</h2>
+            <p class="text-xs text-slate-500">تبديل الزيت حسب ساعات العمل مع إشعار عند بلوغ الحد، وتسجيل إضافات الزيت للمحركات القديمة مع الإحصائيات</p>
+          </div>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button id="btnOilChange" onclick="openOilChangeModal()" class="flex-1 sm:flex-none touch-btn bg-teal-700 hover:bg-teal-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">🛢️ + تسجيل تبديل زيت</button>
+            <button id="btnOilAdd" onclick="openOilAddModal()" class="flex-1 sm:flex-none touch-btn bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">➕ + تسجيل إضافة زيت</button>
+          </div>
+        </div>
+
+        <div class="no-print bg-white rounded-2xl p-4 shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-end">
+          <div>
+            <label class="block font-bold mb-1">اختر المركز</label>
+            <select id="oilCenterSelect" onchange="changeGlobalCenter(this.value)" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 font-bold bg-slate-50 outline-none"></select>
+          </div>
+          <div>
+            <label class="block font-bold mb-1">ساعات العمل اللازمة لتبديل الزيت (قابلة للتعديل)</label>
+            <div class="flex gap-2">
+              <input id="oilThresholdInput" type="number" min="1" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2 font-bold outline-none">
+              <button id="btnSaveOilThreshold" onclick="saveOilThreshold()" class="touch-btn bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl font-bold shrink-0">💾 حفظ</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="oilEngineStatus" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 text-xs"></div>
+
+        <div id="oilStatsBox" class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+            <h3 class="font-bold text-sm text-slate-800 border-b pb-2">🛢️ الزيت المبدل – <span class="currentCenterName text-teal-700"></span></h3>
+            <div id="oilChangesList" class="space-y-2 max-h-96 overflow-y-auto scroll-thin"></div>
+          </div>
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2">
+            <h3 class="font-bold text-sm text-slate-800 border-b pb-2">➕ الزيت المضاف – <span class="currentCenterName text-teal-700"></span></h3>
+            <div id="oilAdditionsList" class="space-y-2 max-h-96 overflow-y-auto scroll-thin"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 7c. REQUESTS ==================== -->
+      <section id="view-requests" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">طلبات الشراء والصيانة</h2>
+            <p class="text-xs text-slate-500">رئيس المركز يرفع الطلب ← رئيس الشعبة يحدد المتعهد أو يحوّل للمستودع ← رئيس المستودع ← رئيس المركز ← رئيس الشعبة ← الأرشيف</p>
+          </div>
+          <button id="btnNewReq" onclick="openMaintenanceModal()" class="w-full sm:w-auto touch-btn bg-teal-700 hover:bg-teal-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">+ طلب شراء / صيانة جديد</button>
+        </div>
+
+        <div class="no-print bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+          <input id="reqSearchInput" type="text" oninput="renderRequests()" placeholder="🔍 بحث باسم المركز أو نوع الطلب أو المواد أو المتعهد..." class="w-full border-2 border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold bg-slate-50 outline-none focus:bg-white focus:border-teal-600">
+        </div>
+
+        <div id="requestsList" class="space-y-2"></div>
+      </section>
+
+      <!-- ==================== 7d. CONTRACTORS ==================== -->
+      <section id="view-contractors" class="view-section hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-800">المتعهدون وبياناتهم الكاملة</h2>
+            <p class="text-xs text-slate-500">أسماء المتعهدين وأرقام الهاتف وبياناتهم، لتحديد المتعهد عند تحويل الطلب للكشف على العطل</p>
+          </div>
+          <button id="btnNewContractor" onclick="openContractorModal()" class="w-full sm:w-auto touch-btn bg-teal-700 hover:bg-teal-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">+ إضافة متعهد</button>
+        </div>
+        <div class="no-print bg-white rounded-2xl p-4 shadow-sm border border-slate-200 text-xs">
+          <label class="block font-bold mb-1">اختر المتعهد من القائمة المنسدلة</label>
+          <select id="contractorSelect" onchange="renderContractorDetails(this.value)" class="w-full border-2 border-slate-200 rounded-xl px-3 py-2.5 font-bold bg-slate-50 outline-none"></select>
+        </div>
+        <div id="contractorDetailsBox" class="text-xs"></div>
       </section>
 
       <!-- ==================== 8. REPORTS ==================== -->
@@ -680,6 +783,9 @@
   </div>
 </div>
 
+<script src="./firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // ==================== 1. أدوات التشفير والنصوص والمزامنة ====================
 const STORAGE_KEY = 'homs_power_single_html_v3';
@@ -689,6 +795,7 @@ const ROLE_LABELS = {
   branch_tech: 'فني القدرة بالفرع / الصيانة',
   center_head: 'رئيس المركز',
   shift_tech: 'المناوب / فني المركز',
+  warehouse_head: 'رئيس المستودع',
   observer: 'الإدارة / المراقب'
 };
 
@@ -724,6 +831,7 @@ if (bc) {
     const msg = ev.data || {};
     state = loadState();
     if (msg.type === 'notif' && msg.notif) showLiveToast(msg.notif);
+    if (msg.type === 'oilNotif' && msg.alert) showOilToast(msg.alert);
     if (currentUser) {
       currentUser = state.users.find(u => u.id === currentUser.id) || null;
       if (!currentUser || !currentUser.isActive) { logout(true); return; }
@@ -776,6 +884,8 @@ function mkC(id, name, opts = {}) {
     logs: opts.logs || [],
     calibrations: opts.calibrations || [],
     receipts: opts.receipts || [],
+    oilChanges: opts.oilChanges || [],
+    oilAdditions: opts.oilAdditions || [],
     intercomStations: opts.intercomStations || null
   };
 }
@@ -810,7 +920,15 @@ function buildDefaultState() {
       { id: 3, username: 'akrad_head', passHash: defaultHash, fullName: 'رئيس مركز اكراد الداسنية', role: 'center_head', centerIds: ['akrad'], isActive: true },
       { id: 4, username: 'akrad_shift', passHash: defaultHash, fullName: 'مناوب مركز اكراد الداسنية', role: 'shift_tech', centerIds: ['akrad'], isActive: true },
       { id: 5, username: 'hamidiya_head', passHash: defaultHash, fullName: 'إياد الحاج - رئيس مركز الحميدية', role: 'center_head', centerIds: ['hamidiya'], isActive: true },
-      { id: 6, username: 'observer', passHash: defaultHash, fullName: 'مدير الفرع / الشؤون المالية', role: 'observer', centerIds: [], isActive: true }
+      { id: 6, username: 'observer', passHash: defaultHash, fullName: 'مدير الفرع / الشؤون المالية', role: 'observer', centerIds: [], isActive: true },
+      { id: 7, username: 'warehouse', passHash: defaultHash, fullName: 'رئيس المستودع - فرع حمص', role: 'warehouse_head', centerIds: [], isActive: true }
+    ],
+    oilSettings: { changeHours: 150 },
+    oilAlerts: [],
+    contractors: [
+      { id: 'C-1', name: 'ورشة النور للمحركات', phone: '0931000001', specialty: 'إصلاح محركات ديزل', address: 'حمص - طريق الشام', notes: 'كشف وإصلاح وصيانة المحركات', isActive: true },
+      { id: 'C-2', name: 'مؤسسة الكهرباء والتجهيزات', phone: '0931000002', specialty: 'بطاريات ومقومات', address: 'حمص - الوعر', notes: '', isActive: true },
+      { id: 'C-3', name: 'ورشة الفلاتر والزيوت', phone: '0931000003', specialty: 'زيوت وفلاتر', address: 'حمص - المدينة الصناعية', notes: '', isActive: true }
     ],
     auditLogs: [],
     notifications: [
@@ -825,7 +943,8 @@ function buildDefaultState() {
       drivers: ['حيدر العلي', 'سامر المحمد', 'طارق خضور', 'خالد الديب'],
       engineBrands: ['إيفيكو', 'بيركينز', 'فولفو', 'دايو', 'كومينز', 'هاتس', 'دوتس', 'سيمنس', 'فيمان', 'شورى', 'انتراكوم'],
       batteryTypes: ['هواوي 300Ah', 'هواوي 400Ah', 'ليثيوم 300Ah', 'ليثيوم 200Ah', 'سيمنس 800Ah', 'اريكسون', 'شوتو', 'فارتا'],
-      maintenanceMaterials: ['زيت محرك 15W40', 'فلتر زيت', 'فلتر مازوت', 'فلتر هواء', 'سير دينامو', 'ماء رديتر'],
+      maintenanceMaterials: ['فلتر زيت', 'فلتر مازوت', 'فلتر هواء', 'سير دينامو', 'ماء رديتر'],
+      oilTypes: ['15W40', '10W30', '20W50', 'سوبر ديزل'],
       calibTimes: ['داخل أوقات الدوام', 'خارج أوقات الدوام', 'الفترة المسائية / الليلية']
     },
     centers: [
@@ -1288,10 +1407,48 @@ function buildDefaultState() {
       })
     ],
     maintenanceRequests: [
-      { id: 'REQ-2026-01', centerId: 'akrad', center: 'اكراد الداسنية', type: 'شراء', items: 'توريد وتركيب بطاريات ليثيوم 300Ah عدد 2', cost: '18,500,000 ل.س', stage: 'الكشف الفني الواقعي' },
-      { id: 'REQ-2026-02', centerId: 'talkalakh', center: 'تلكلخ', type: 'إصلاح', items: 'إصلاح مضخة حقن محرك فولفو 150kVA + تبديل فلاتر', cost: '4,200,000 ل.س', stage: 'موافقة مدير الفرع' }
+      { id: 'REQ-2026-01', centerId: 'akrad', center: 'اكراد الداسنية', type: 'شراء', items: 'توريد وتركيب بطاريات ليثيوم 300Ah عدد 2', status: 'جديد', createdAt: '2026-12-20 09:00', contractorId: null, contractorName: '', contractorPhone: '', warehouseAvailable: '', warehouseUnavailable: '', warehouseNote: '', finalForm: '', history: [{ time: '2026-12-20 09:00', by: 'رئيس مركز اكراد الداسنية', role: 'رئيس المركز', status: 'جديد', note: 'رئيس المركز: رفع الطلب' }] },
+      { id: 'REQ-2026-02', centerId: 'talkalakh', center: 'تلكلخ', type: 'صيانة', items: 'إصلاح مضخة حقن محرك فولفو 150kVA + تبديل فلاتر', status: 'قيد انتظار المستودع', createdAt: '2026-12-21 10:30', contractorId: null, contractorName: '', contractorPhone: '', warehouseAvailable: '', warehouseUnavailable: '', warehouseNote: '', finalForm: '', history: [{ time: '2026-12-21 10:30', by: 'رئيس مركز تلكلخ', role: 'رئيس المركز', status: 'جديد', note: 'رئيس المركز: رفع الطلب' }, { time: '2026-12-21 11:15', by: 'رئيس شعبة القدرة - فرع حمص', role: 'رئيس شعبة القدرة (الفرع)', status: 'قيد انتظار المستودع', note: 'تحويل مباشر من رئيس الشعبة إلى المستودع' }] }
     ]
   };
+}
+
+function migrateState(st) {
+  if (!st.oilSettings) st.oilSettings = { changeHours: 150 };
+  if (!Array.isArray(st.oilAlerts)) st.oilAlerts = [];
+  if (!Array.isArray(st.contractors) || !st.contractors.length) {
+    st.contractors = [
+      { id: 'C-1', name: 'ورشة النور للمحركات', phone: '0931000001', specialty: 'إصلاح محركات ديزل', address: 'حمص - طريق الشام', notes: 'كشف وإصلاح وصيانة المحركات', isActive: true },
+      { id: 'C-2', name: 'مؤسسة الكهرباء والتجهيزات', phone: '0931000002', specialty: 'بطاريات ومقومات', address: 'حمص - الوعر', notes: '', isActive: true },
+      { id: 'C-3', name: 'ورشة الفلاتر والزيوت', phone: '0931000003', specialty: 'زيوت وفلاتر', address: 'حمص - المدينة الصناعية', notes: '', isActive: true }
+    ];
+  }
+  if (st.options) {
+    if (!Array.isArray(st.options.oilTypes)) st.options.oilTypes = ['15W40', '10W30', '20W50', 'سوبر ديزل'];
+    if (Array.isArray(st.options.maintenanceMaterials)) st.options.maintenanceMaterials = st.options.maintenanceMaterials.filter(m => !String(m).trim().startsWith('زيت'));
+  }
+  st.centers.forEach(c => {
+    if (!Array.isArray(c.oilChanges)) c.oilChanges = [];
+    if (!Array.isArray(c.oilAdditions)) c.oilAdditions = [];
+  });
+  if (!st.users.find(u => u.username === 'warehouse')) {
+    st.users.push({ id: Math.max(...st.users.map(u => Number(u.id) || 0)) + 1, username: 'warehouse', passHash: hashPass('123456'), fullName: 'رئيس المستودع - فرع حمص', role: 'warehouse_head', centerIds: [], isActive: true });
+  }
+  const validStatuses = ['جديد', 'بانتظار الكشف من المتعهد', 'قيد انتظار المستودع', 'بانتظار رئيس المركز', 'بانتظار رئيس الشعبة', 'قيد الشراء والتزويد', 'مؤرشف', 'مرفوض'];
+  const stamp = new Date().toISOString().slice(0, 10) + ' ' + new Date().toTimeString().slice(0, 5);
+  st.maintenanceRequests = (st.maintenanceRequests || []).map(r => {
+    const status = validStatuses.includes(r.status) ? r.status : (validStatuses.includes(r.stage) ? r.stage : 'جديد');
+    const out = Object.assign({}, r, {
+      status, createdAt: r.createdAt || stamp,
+      contractorId: r.contractorId || null, contractorName: r.contractorName || '', contractorPhone: r.contractorPhone || '',
+      warehouseAvailable: r.warehouseAvailable || '', warehouseUnavailable: r.warehouseUnavailable || '', warehouseNote: r.warehouseNote || '',
+      finalForm: r.finalForm || '', history: Array.isArray(r.history) ? r.history : []
+    });
+    if (!out.history.length) out.history.push({ time: out.createdAt, by: 'النظام', role: '', status, note: 'رأس الطلب' });
+    delete out.cost; delete out.stage;
+    return out;
+  });
+  return st;
 }
 
 let state = loadState();
@@ -1302,7 +1459,7 @@ function loadState() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.centers) && Array.isArray(parsed.users)) return parsed;
+      if (parsed && Array.isArray(parsed.centers) && Array.isArray(parsed.users)) return migrateState(parsed);
     }
   } catch (e) {}
   return buildDefaultState();
@@ -1312,8 +1469,168 @@ function saveState(broadcastPayload = null) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (bc) bc.postMessage(broadcastPayload || { type: 'update' });
+    fbQueuePush();
   } catch (e) {
     alert('تنبيه: امتلأت مساحة التخزين المحلية في المتصفح. يرجى تصدير نسخة احتياطية JSON وتفريغ السجلات القديمة.');
+  }
+}
+
+// ==================== 2.4 المزامنة السحابية (Firebase Firestore) ====================
+// المجموعات الكبيرة تُخزن: كل عنصر بمستند مستقل. وباقي البيانات في مستند meta/config.
+const FB_COLL = ['centers', 'maintenanceRequests'];
+const FB_META_KEYS = ['options', 'oilSettings', 'contractors', 'notifications', 'oilAlerts', 'auditLogs'];
+const FB_CFG = window.FIREBASE_CONFIG || {};
+let fbDb = null, fbReady = false, fbInitLeft = 0, fbPushing = false, fbDirty = false, fbBlocked = false, fbPushTimer = null;
+const fbLast = {};       // آخر نص متزامن لكل مجموعة / meta
+const fbLastIds = {};    // آخر معرفات مستندات متزامنة لكل مجموعة
+
+function fbEnabled() {
+  return !!(FB_CFG && FB_CFG.apiKey && FB_CFG.projectId && window.firebase && firebase.firestore);
+}
+function fbSetStatus(kind) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  const map = {
+    local: [true, ''],
+    connecting: [false, '⏳ جارٍ المزامنة'],
+    online: [false, '☁️ متزامن'],
+    offline: [false, '⚠️ بدون اتصال']
+  };
+  const cfg = map[kind] || map.local;
+  el.classList.toggle('hidden', cfg[0]);
+  el.textContent = cfg[1];
+}
+function fbClean(v) { return JSON.parse(JSON.stringify(v === undefined ? null : v)); }
+function fbDocId(id, idx) {
+  const raw = (id === undefined || id === null || id === '') ? 'idx_' + idx : String(id);
+  return raw.replace(/\//g, '_');
+}
+function fbCompareArr(key, src) {
+  return JSON.stringify(FB_META_KEYS.map(k => fbClean(src ? src[k] : state[k])));
+}
+function fbMetaObj() {
+  const o = {};
+  FB_META_KEYS.forEach(k => { if (state[k] !== undefined) o[k] = fbClean(state[k]); });
+  return o;
+}
+function fbQueuePush() {
+  if (!fbEnabled() || fbBlocked || !fbReady) return;
+  clearTimeout(fbPushTimer);
+  fbPushTimer = setTimeout(fbPushNow, 500);
+}
+async function fbPushNow() {
+  if (!fbReady || !fbDb || fbBlocked) return;
+  if (fbPushing) { fbDirty = true; return; }
+  fbPushing = true;
+  let ok = true;
+  try {
+    for (const key of FB_COLL) {
+      const arr = Array.isArray(state[key]) ? state[key] : [];
+      const json = JSON.stringify(arr);
+      if (json === fbLast[key]) continue;
+      const batch = fbDb.batch();
+      const col = fbDb.collection(key);
+      const ids = {};
+      arr.forEach((raw, i) => {
+        const item = fbClean(raw);
+        const docId = fbDocId(item.id, i);
+        ids[docId] = true;
+        batch.set(col.doc(docId), Object.assign(item, { _ord: i }));
+      });
+      Object.keys(fbLastIds[key] || {}).forEach(docId => { if (!ids[docId]) batch.delete(col.doc(docId)); });
+      await batch.commit();
+      fbLast[key] = json;
+      fbLastIds[key] = ids;
+    }
+    const meta = fbMetaObj();
+    const metaJson = JSON.stringify(meta);
+    if (metaJson !== fbLast.meta) {
+      await fbDb.collection('meta').doc('config').set(meta);
+      fbLast.meta = metaJson;
+    }
+  } catch (e) {
+    ok = false;
+    console.warn('Firestore push failed', e);
+  }
+  fbPushing = false;
+  fbSetStatus(ok ? 'online' : 'offline');
+  if (fbDirty) { fbDirty = false; fbQueuePush(); }
+}
+function fbInitDone() {
+  if (fbInitLeft <= 0) return;
+  fbInitLeft--;
+  if (fbInitLeft === 0) {
+    fbReady = true;
+    fbPushNow();
+  }
+}
+function fbApplyRemote() {
+  if (!currentUser) return;
+  currentUser = state.users.find(u => String(u.id) === String(currentUser.id)) || null;
+  if (!currentUser || !currentUser.isActive) { logout(true); return; }
+  ensureValidCenterSelection();
+  populateCenterSelects();
+  renderAll();
+}
+function fbOnSnapshot(key, snap) {
+  const rows = [];
+  const ids = {};
+  snap.forEach(d => {
+    const item = d.data() || {};
+    const ord = typeof item._ord === 'number' ? item._ord : 0;
+    delete item._ord;
+    ids[d.id] = true;
+    rows.push({ ord, item });
+  });
+  rows.sort((a, b) => a.ord - b.ord);
+  const remote = rows.map(x => x.item);
+  const remoteJson = JSON.stringify(remote);
+  const localJson = JSON.stringify(state[key] || []);
+  if (!snap.empty || localJson === '[]') {
+    fbLastIds[key] = ids;
+    fbLast[key] = remoteJson;
+    if (remoteJson !== localJson) {
+      state[key] = remote;
+      fbApplyRemote();
+    }
+  }
+  fbInitDone();
+}
+function fbOnMeta(doc) {
+  if (doc.exists) {
+    const data = doc.data() || {};
+    const remote = {};
+    FB_META_KEYS.forEach(k => { if (data[k] !== undefined && data[k] !== null) remote[k] = data[k]; });
+    const remoteJson = fbCompareArr(null, remote);
+    fbLast.meta = remoteJson;
+    if (remoteJson !== fbCompareArr(null, state)) {
+      FB_META_KEYS.forEach(k => { if (remote[k] !== undefined) state[k] = remote[k]; });
+      fbApplyRemote();
+    }
+  }
+  fbInitDone();
+}
+function fbStartSync() {
+  if (!fbEnabled()) { fbSetStatus('local'); return; }
+  try {
+    if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB_CFG);
+    fbDb = firebase.firestore();
+    fbSetStatus('connecting');
+    fbInitLeft = FB_COLL.length + 1;
+    FB_COLL.forEach(key => {
+      fbDb.collection(key).onSnapshot(
+        snap => fbOnSnapshot(key, snap),
+        err => { console.warn('Firestore listen error (' + key + ')', err); fbBlocked = true; fbSetStatus('offline'); fbInitDone(); }
+      );
+    });
+    fbDb.collection('meta').doc('config').onSnapshot(
+      doc => fbOnMeta(doc),
+      err => { console.warn('Firestore meta error', err); fbBlocked = true; fbSetStatus('offline'); fbInitDone(); }
+    );
+  } catch (e) {
+    console.warn('Firebase init failed', e);
+    fbBlocked = true;
+    fbSetStatus('offline');
   }
 }
 
@@ -1338,7 +1655,7 @@ function addAudit(action, details, centerId = '', centerName = '') {
 
 // ==================== 3. إدارة الجلسة والصلاحيات ====================
 function hasGlobalScope() {
-  return currentUser && ['admin', 'branch_tech', 'observer'].includes(currentUser.role);
+  return currentUser && ['admin', 'branch_tech', 'observer', 'warehouse_head'].includes(currentUser.role);
 }
 function hasRole(...roles) {
   return currentUser && roles.includes(currentUser.role);
@@ -1423,6 +1740,7 @@ function enterApp() {
   populateDatalists();
   if (currentUser.role === 'center_head') switchView('fuelReceipt');
   else if (currentUser.role === 'shift_tech') switchView('dailyLog');
+  else if (currentUser.role === 'warehouse_head') switchView('requests');
   else switchView('dashboard');
 }
 
@@ -1444,7 +1762,7 @@ function applyRoleUI() {
   document.getElementById('btnEditExemption')?.classList.toggle('hidden', !hasRole('admin', 'center_head'));
   document.getElementById('btnAddCalib')?.classList.toggle('hidden', !hasRole('admin', 'branch_tech', 'center_head', 'shift_tech'));
   document.getElementById('fuelReceiptForm')?.classList.toggle('hidden', !hasRole('admin', 'center_head'));
-  document.getElementById('btnNewMaintReq')?.classList.toggle('hidden', !hasRole('admin', 'branch_tech', 'center_head'));
+  document.getElementById('btnNewReq')?.classList.toggle('hidden', !hasRole('admin', 'branch_tech', 'center_head'));
 
   const optAll = document.getElementById('optReportAll');
   if (optAll) optAll.disabled = !hasRole('admin', 'branch_tech', 'observer');
@@ -1455,7 +1773,7 @@ function applyRoleUI() {
 function populateCenterSelects() {
   const scoped = getScopedCenters();
   const opts = scoped.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-  ['globalCenterSelect', 'mobileCenterSelect', 'reportCenterSelect'].forEach(elId => {
+  ['globalCenterSelect', 'mobileCenterSelect', 'reportCenterSelect', 'oilCenterSelect'].forEach(elId => {
     const el = document.getElementById(elId);
     if (el) { el.innerHTML = opts; el.value = state.currentCenterId; }
   });
@@ -1472,7 +1790,7 @@ function changeGlobalCenter(id) {
   if (!canAccessCenter(id)) return;
   state.currentCenterId = id;
   state.dirSelectedId = id;
-  ['globalCenterSelect', 'mobileCenterSelect', 'reportCenterSelect'].forEach(elId => {
+  ['globalCenterSelect', 'mobileCenterSelect', 'reportCenterSelect', 'oilCenterSelect'].forEach(elId => {
     const el = document.getElementById(elId);
     if (el) el.value = id;
   });
@@ -1518,6 +1836,9 @@ function renderAll() {
   renderReceiptsHistory();
   renderAssetsEditor();
   renderMaintenance();
+  renderOil();
+  renderRequests();
+  renderContractors();
   renderReportPreview();
   if (hasRole('admin')) { renderUsers(); renderAuditLogs(); renderSettings(); }
 }
@@ -1555,6 +1876,24 @@ function updateNotificationBadges() {
   const s = document.getElementById('sidebarNotifBadge');
   if (h) h.textContent = unread;
   if (s) { s.textContent = unread; s.classList.toggle('hidden', unread === 0); }
+  const oilUnread = (state.oilAlerts || []).filter(a => !a.read && canAccessCenter(a.centerId)).length;
+  const ob = document.getElementById('sidebarOilBadge');
+  if (ob) { ob.textContent = oilUnread; ob.classList.toggle('hidden', oilUnread === 0); }
+}
+
+function showOilToast(a) {
+  if (!canAccessCenter(a.centerId)) return;
+  const box = document.getElementById('liveToast');
+  box.innerHTML = `
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <div class="font-extrabold text-rose-900">🛢️ إشعار موعد تبديل الزيت!</div>
+        <div class="mt-1 text-slate-800">${esc(a.text)}</div>
+      </div>
+      <button onclick="document.getElementById('liveToast').classList.add('hidden')" class="font-bold text-slate-500">✕</button>
+    </div>`;
+  box.classList.remove('hidden');
+  setTimeout(() => box.classList.add('hidden'), 12000);
 }
 
 function showLiveToast(n) {
@@ -1633,6 +1972,7 @@ function clearAllNotifications() { state.notifications = []; saveState(); render
 // ==================== 5. DASHBOARD ====================
 function renderDashboard() {
   renderFuelNotificationsPanel();
+  renderOilAlertsPanel();
   const scoped = getScopedCenters();
   const totalDaily = scoped.reduce((s, c) => s + Number(c.fuel.dailyUsed || 0), 0);
   const totalMonthly = scoped.reduce((s, c) => s + Number(c.fuel.monthlyUsed || 0), 0);
@@ -1971,7 +2311,7 @@ function openAddLogModal(editIdx = null) {
       <div><label class="font-bold">العداد نهاية</label><input id="logMEnd" type="number" step="0.1" value="${row.mEnd}" class="w-full border-2 rounded-xl p-2.5" required></div>
       <div><label class="font-bold">مازوت بداية</label><input id="logFStart" type="number" step="0.1" value="${row.fStart}" class="w-full border-2 rounded-xl p-2.5" required></div>
       <div><label class="font-bold">مازوت نهاية</label><input id="logFEnd" type="number" step="0.1" value="${row.fEnd}" class="w-full border-2 rounded-xl p-2.5" required></div>
-      <div><label class="font-bold">الصيانة / الزيت</label><input id="logMaint" list="maintMatList" value="${row.maint || ''}" class="w-full border-2 rounded-xl p-2.5"><datalist id="maintMatList">${state.options.maintenanceMaterials.map(m => `<option value="${m}">`).join('')}</datalist></div>
+      <div><label class="font-bold">الصيانة الدورية</label><input id="logMaint" list="maintMatList" value="${row.maint || ''}" class="w-full border-2 rounded-xl p-2.5"><datalist id="maintMatList">${state.options.maintenanceMaterials.map(m => `<option value="${m}">`).join('')}</datalist></div>
       <div><label class="font-bold">المناوب</label><input id="logShift" type="text" value="${row.shift}" class="w-full border-2 rounded-xl p-2.5" required></div>
       <button type="submit" class="col-span-2 touch-btn bg-teal-700 text-white py-3 rounded-xl font-bold">💾 حفظ</button>
     </form>`);
@@ -2005,6 +2345,7 @@ function saveLogRow(e, idx) {
   }
   c.fuel.dailyUsed = used;
   c.fuel.currentStock = obj.fEnd;
+  checkOilThresholds(c);
   saveState(); closeModal(); renderAll();
 }
 
@@ -2338,72 +2679,841 @@ function saveAssetsChanges() {
   alert('تم حفظ تعديلات الملاك بنجاح!');
 }
 
-// ==================== 11. MAINTENANCE ====================
-function renderMaintenance() {
-  const stages = ['طلب رئيس المركز', 'بيان توفر المخزن', 'الكشف الفني الواقعي', 'لجنة الشراء', 'الموازنة', 'موافقة مدير الفرع'];
-  const canUpdateStage = hasRole('admin', 'branch_tech', 'observer');
-  const list = hasGlobalScope() ? state.maintenanceRequests : state.maintenanceRequests.filter(r => canAccessCenter(r.centerId));
+// ==================== 11. MAINTENANCE / OIL / REQUESTS / CONTRACTORS ====================
+const REQUEST_STATUSES = [
+  'جديد',
+  'بانتظار الكشف من المتعهد',
+  'قيد انتظار المستودع',
+  'بانتظار رئيس المركز',
+  'بانتظار رئيس الشعبة',
+  'قيد الشراء والتزويد',
+  'مؤرشف',
+  'مرفوض'
+];
 
-  document.getElementById('maintenanceCards').innerHTML = list.map((r, i) => `
-    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2 text-xs">
-      <div class="flex justify-between items-start">
-        <div><span class="font-extrabold text-teal-900">${r.center}</span><div class="text-[11px] text-slate-500">${r.id} • ${r.type}</div></div>
-        <span class="font-bold text-slate-700">${r.cost}</span>
+function nowStamp() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10) + ' ' + d.toTimeString().slice(0, 5);
+}
+function esc(str) {
+  return String(str == null ? '' : str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderMaintenance() {
+  const c = getCenter();
+  const rows = (c.logs || []).filter(l => l.maint && String(l.maint).trim() !== '');
+  const sum = document.getElementById('maintSummary');
+  if (sum) sum.textContent = `${rows.length} عمل صيانة مسجل للمركز`;
+  const cards = document.getElementById('maintLogCards');
+  const tbody = document.getElementById('maintLogTableBody');
+  if (!cards || !tbody) return;
+  cards.innerHTML = rows.length ? rows.map(r => `
+    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-1 text-xs">
+      <div class="flex justify-between"><span class="font-bold">${esc(r.date)} • ${esc(r.dayName)}</span><span class="text-teal-800 font-bold">${esc(r.engine)}</span></div>
+      <div class="bg-slate-50 p-2 rounded-xl">${esc(r.maint)}</div>
+      <div class="text-[11px] text-slate-500">المناوب: ${esc(r.shift)}</div>
+    </div>`).join('') : `<div class="bg-white p-5 rounded-2xl text-center text-xs text-slate-400">لا توجد أعمال صيانة مسجلة لهذا المركز.</div>`;
+  tbody.innerHTML = rows.length ? rows.map(r => `
+    <tr class="hover:bg-slate-50">
+      <td class="p-2.5">${esc(r.date)}</td>
+      <td class="p-2.5">${esc(r.dayName)}</td>
+      <td class="p-2.5 font-bold text-teal-800">${esc(r.engine)}</td>
+      <td class="p-2.5 font-bold">${esc(r.maint)}</td>
+      <td class="p-2.5">${esc(r.shift)}</td>
+    </tr>`).join('') : `<tr><td colspan="5" class="p-6 text-center text-slate-400">لا توجد أعمال صيانة مسجلة لهذا المركز.</td></tr>`;
+
+  // طلبات المركز ضمن قائمة منسدلة
+  const myReqs = (state.maintenanceRequests || []).filter(r => r.centerId === c.id);
+  const myCount = document.getElementById('maintCenterReqsCount');
+  if (myCount) myCount.textContent = `${myReqs.length} طلب`;
+  const myList = document.getElementById('maintCenterReqsList');
+  if (myList) {
+    myList.innerHTML = myReqs.length ? myReqs.map(r => `
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 flex flex-wrap items-center gap-2">
+        <span class="font-extrabold text-teal-900">${esc(r.id)}</span>
+        <span class="font-bold">${esc(r.type)}</span>
+        <span class="flex-1 text-slate-700">${esc(r.items)}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${statusBadgeClass(r.status)}">${esc(r.status)}</span>
+        <span class="text-[11px] text-slate-400">${esc(r.createdAt || '')}</span>
+      </div>`).join('') : `<div class="text-center text-slate-400 p-3">لا توجد طلبات شراء أو صيانة لهذا المركز.</div>`;
+  }
+}
+
+// ---------- الزيوت ----------
+function getOilThreshold() {
+  return Number(state.oilSettings && state.oilSettings.changeHours) || 150;
+}
+function getEngineName(e) { return `${e.brand} ${e.kva}kVA`; }
+function getEngineTotalLoggedHours(center, engine) {
+  return (center.logs || []).filter(l => !engine || l.engine === engine)
+    .reduce((s, l) => s + Math.max(0, Number(l.mEnd) - Number(l.mStart)), 0);
+}
+function getEngineOilHours(center, engine) {
+  const total = getEngineTotalLoggedHours(center, engine);
+  const changes = (center.oilChanges || []).filter(x => x.engine === engine);
+  if (!changes.length) return total;
+  const withCum = changes.filter(x => x.cumAtChange !== undefined && x.cumAtChange !== null && x.cumAtChange !== '');
+  if (withCum.length) {
+    const lastCum = Math.max(...withCum.map(x => Number(x.cumAtChange)));
+    return Math.max(0, total - lastCum);
+  }
+  const lastDate = changes.map(x => x.date || '').sort().pop();
+  return (center.logs || []).filter(l => l.engine === engine && (l.date || '') > lastDate)
+    .reduce((s, l) => s + Math.max(0, Number(l.mEnd) - Number(l.mStart)), 0);
+}
+function notifyOilDue(center, engine, hours, threshold) {
+  if (!Array.isArray(state.oilAlerts)) state.oilAlerts = [];
+  let alert = state.oilAlerts.find(a => a.centerId === center.id && a.engine === engine && !a.read);
+  const isNew = !alert;
+  if (!alert) {
+    alert = { id: 'O-' + Date.now() + '-' + Math.floor(Math.random() * 1000), centerId: center.id, centerName: center.name, engine, read: false };
+    state.oilAlerts.unshift(alert);
+  }
+  alert.hours = hours; alert.threshold = threshold;
+  alert.date = new Date().toISOString().slice(0, 10);
+  alert.text = `محرك ${engine} في مركز ${center.name} عمل ${hours} ساعة منذ آخر تبديل زيت (الحد ${threshold} ساعة). يجب تبديل الزيت.`;
+  if (isNew) {
+    addAudit('إشعار موعد تبديل الزيت', alert.text, center.id, center.name);
+    saveState({ type: 'oilNotif', alert });
+  }
+  return isNew;
+}
+function checkOilThresholds(center) {
+  const th = getOilThreshold();
+  (center.engines || []).forEach(e => {
+    const name = getEngineName(e);
+    const h = getEngineOilHours(center, name);
+    if (h >= th) notifyOilDue(center, name, h, th);
+  });
+}
+function checkAllOilThresholds() {
+  state.centers.forEach(c => checkOilThresholds(c));
+}
+
+function renderOil() {
+  const c = getCenter();
+  const th = getOilThreshold();
+  const oilCenterSelect = document.getElementById('oilCenterSelect');
+  if (oilCenterSelect) oilCenterSelect.value = c.id;
+  const thInput = document.getElementById('oilThresholdInput');
+  if (thInput) thInput.value = th;
+  const canEditThreshold = hasRole('admin', 'branch_tech', 'center_head');
+  if (thInput) thInput.disabled = !canEditThreshold;
+  document.getElementById('btnSaveOilThreshold')?.classList.toggle('hidden', !canEditThreshold);
+  const canAdd = hasRole('admin', 'branch_tech', 'center_head', 'shift_tech');
+  document.getElementById('btnOilChange')?.classList.toggle('hidden', !canAdd);
+  document.getElementById('btnOilAdd')?.classList.toggle('hidden', !canAdd);
+
+  const engines = c.engines || [];
+  const statusEl = document.getElementById('oilEngineStatus');
+  statusEl.innerHTML = engines.length ? engines.map(e => {
+    const name = getEngineName(e);
+    const h = getEngineOilHours(c, name);
+    const pct = Math.min(100, Math.round((h / th) * 100));
+    const remain = th - h;
+    const due = h >= th;
+    return `
+      <div class="bg-white rounded-2xl p-4 border ${due ? 'border-rose-400 ring-2 ring-rose-200' : 'border-slate-200'} shadow-sm space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-extrabold text-teal-900 text-sm">${esc(name)}</span>
+          ${due ? `<span class="bg-rose-100 text-rose-700 text-[10px] px-2 py-0.5 rounded-full font-bold">⚠️ موعد التبديل</span>` : `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-2 py-0.5 rounded-full font-bold">ضمن الحد</span>`}
+        </div>
+        <div class="text-slate-600">ساعات العمل منذ آخر تبديل: <b class="text-slate-900">${h} / ${th} ساعة</b></div>
+        <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden"><div class="${due ? 'bg-rose-500' : 'bg-teal-600'} h-2.5" style="width:${pct}%"></div></div>
+        <div class="text-[11px] font-bold ${due ? 'text-rose-600' : 'text-slate-500'}">${due ? `تجاوز الموعد بـ ${h - th} ساعة – يجب تبديل الزيت` : `متبقي ${remain} ساعة لموعد تبديل الزيت`}</div>
+      </div>`;
+  }).join('') : `<div class="bg-white rounded-2xl p-5 border border-slate-200 text-slate-400 text-center col-span-full">لا توجد محركات مسجلة في ملاك هذا المركز.</div>`;
+
+  const changes = c.oilChanges || [];
+  const additions = c.oilAdditions || [];
+  const changedLiters = changes.reduce((s, x) => s + Number(x.qty || 0), 0);
+  const addedLiters = additions.reduce((s, x) => s + Number(x.qty || 0), 0);
+  const lastChange = changes.length ? [...changes].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0] : null;
+  const lastAdd = additions.length ? [...additions].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0] : null;
+  document.getElementById('oilStatsBox').innerHTML = `
+    <div class="bg-white rounded-2xl p-4 border-r-4 border-teal-600 shadow-sm">
+      <div class="font-bold text-slate-500">عدد مرات تبديل الزيت</div>
+      <div class="text-xl font-extrabold text-teal-800 mt-1">${changes.length}</div>
+      <div class="text-[11px] text-slate-500 mt-1">آخر تبديل: ${lastChange ? esc(lastChange.date) : '-'}</div>
+    </div>
+    <div class="bg-white rounded-2xl p-4 border-r-4 border-blue-600 shadow-sm">
+      <div class="font-bold text-slate-500">كمية الزيت المبدل</div>
+      <div class="text-xl font-extrabold text-slate-800 mt-1">${changedLiters} لتر</div>
+      <div class="text-[11px] text-slate-500 mt-1">للمركز الحالي</div>
+    </div>
+    <div class="bg-white rounded-2xl p-4 border-r-4 border-amber-500 shadow-sm">
+      <div class="font-bold text-slate-500">عدد مرات إضافة الزيت</div>
+      <div class="text-xl font-extrabold text-amber-700 mt-1">${additions.length}</div>
+      <div class="text-[11px] text-slate-500 mt-1">آخر إضافة: ${lastAdd ? esc(lastAdd.date) : '-'}</div>
+    </div>
+    <div class="bg-white rounded-2xl p-4 border-r-4 border-emerald-600 shadow-sm">
+      <div class="font-bold text-slate-500">كمية الزيت المضاف</div>
+      <div class="text-xl font-extrabold text-slate-800 mt-1">${addedLiters} لتر</div>
+      <div class="text-[11px] text-slate-500 mt-1">إجمالي الإضافات للمركز</div>
+    </div>`;
+
+  document.getElementById('oilChangesList').innerHTML = changes.length ? changes.map((x, i) => `
+    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start justify-between gap-2">
+      <div>
+        <div class="font-extrabold text-teal-900">${esc(x.engine)} • ${esc(x.qty)} لتر ${x.oilType ? '(' + esc(x.oilType) + ')' : ''}</div>
+        <div class="text-[11px] text-slate-600">التاريخ: ${esc(x.date)} ${x.note ? '• ' + esc(x.note) : ''}</div>
+        <div class="text-[11px] text-slate-400">سجّله: ${esc(x.by || '-')}</div>
       </div>
-      <div class="bg-slate-50 p-2 rounded-xl">${r.items}</div>
-      <div class="flex gap-2 items-center">
-        ${canUpdateStage
-          ? `<select onchange="updateMaintStage('${r.id}', this.value)" class="flex-1 border rounded-xl p-2 bg-amber-50 font-bold text-amber-900">${stages.map(st => `<option ${r.stage === st ? 'selected' : ''}>${st}</option>`).join('')}</select>`
-          : `<span class="flex-1 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-900 font-bold">${r.stage}</span>`}
+      ${canAdd ? `<button onclick="deleteOilRecord('change', ${i})" class="text-rose-500 font-bold px-2">✕</button>` : ''}
+    </div>`).join('') : `<div class="text-slate-400 text-center py-5">لا يوجد زيت مبدل مسجل لهذا المركز بعد.</div>`;
+
+  document.getElementById('oilAdditionsList').innerHTML = additions.length ? additions.map((x, i) => `
+    <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/60 flex items-start justify-between gap-2">
+      <div>
+        <div class="font-extrabold text-amber-900">${esc(x.engine)} • إضافة ${esc(x.qty)} لتر</div>
+        <div class="text-[11px] text-slate-600">التاريخ: ${esc(x.date)} ${x.note ? '• ' + esc(x.note) : ''}</div>
+        <div class="text-[11px] text-slate-400">سجّله: ${esc(x.by || '-')}</div>
+      </div>
+      ${canAdd ? `<button onclick="deleteOilRecord('add', ${i})" class="text-rose-500 font-bold px-2">✕</button>` : ''}
+    </div>`).join('') : `<div class="text-slate-400 text-center py-5">لا توجد إضافات زيت مسجلة لهذا المركز بعد.</div>`;
+}
+
+function saveOilThreshold() {
+  if (!hasRole('admin', 'branch_tech', 'center_head')) return;
+  const val = Number(document.getElementById('oilThresholdInput').value);
+  if (!val || val < 1) { alert('أدخل عدد ساعات صحيحاً (أكبر من صفر)'); return; }
+  if (!state.oilSettings) state.oilSettings = {};
+  state.oilSettings.changeHours = val;
+  addAudit('تعديل ساعات تبديل الزيت', `الحد الجديد: ${val} ساعة`);
+  checkAllOilThresholds();
+  saveState(); renderAll();
+}
+
+function engineOptionsHtml(selected) {
+  const c = getCenter();
+  const opts = (c.engines || []).map(e => getEngineName(e));
+  const list = opts.length ? opts : ['محرك المركز'];
+  return list.map(n => `<option value="${esc(n)}" ${selected === n ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+
+function openOilChangeModal() {
+  if (!hasRole('admin', 'branch_tech', 'center_head', 'shift_tech')) return;
+  const c = getCenter();
+  const oilTypes = (state.options.oilTypes || ['15W40', '10W30', '20W50']).map(t => `<option value="${esc(t)}">`).join('');
+  showModal(`تسجيل تبديل زيت – ${c.name}`, `
+    <form onsubmit="saveOilChange(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="font-bold">المحرك</label><select id="ocEngine" class="w-full border-2 rounded-xl p-2.5">${engineOptionsHtml()}</select></div>
+      <div><label class="font-bold">التاريخ</label><input id="ocDate" type="date" value="${new Date().toISOString().slice(0, 10)}" required class="w-full border-2 rounded-xl p-2.5"></div>
+      <div><label class="font-bold">نوع الزيت</label><input id="ocType" list="oilTypesList" value="15W40" class="w-full border-2 rounded-xl p-2.5"><datalist id="oilTypesList">${oilTypes}</datalist></div>
+      <div><label class="font-bold">الكمية (لتر)</label><input id="ocQty" type="number" min="1" step="0.5" required class="w-full border-2 rounded-xl p-2.5"></div>
+      <div class="sm:col-span-2"><label class="font-bold">ملاحظات</label><input id="ocNote" type="text" placeholder="مثال: تبديل زيت + فلتر" class="w-full border-2 rounded-xl p-2.5"></div>
+      <div class="sm:col-span-2 text-[11px] text-slate-500 bg-slate-50 rounded-xl p-2.5">سيتم تصفير عداد ساعات المحرك المختار وبدء العد من جديد حتى بلوغ ${getOilThreshold()} ساعة.</div>
+      <button type="submit" class="sm:col-span-2 touch-btn bg-teal-700 text-white py-3 rounded-xl font-bold">💾 حفظ تبديل الزيت</button>
+    </form>`);
+}
+
+function saveOilChange(e) {
+  e.preventDefault();
+  if (!hasRole('admin', 'branch_tech', 'center_head', 'shift_tech')) return;
+  const c = getCenter();
+  const engine = document.getElementById('ocEngine').value;
+  const rec = {
+    date: document.getElementById('ocDate').value,
+    engine,
+    oilType: document.getElementById('ocType').value,
+    qty: Number(document.getElementById('ocQty').value) || 0,
+    note: document.getElementById('ocNote').value,
+    cumAtChange: getEngineTotalLoggedHours(c, engine),
+    by: currentUser.fullName
+  };
+  if (!Array.isArray(c.oilChanges)) c.oilChanges = [];
+  c.oilChanges.unshift(rec);
+  (state.oilAlerts || []).forEach(a => { if (a.centerId === c.id && a.engine === engine) a.read = true; });
+  addAudit('تبديل زيت', `${engine}: ${rec.qty} لتر ${rec.oilType} | ${rec.date}`, c.id, c.name);
+  saveState(); closeModal(); renderAll();
+}
+
+function openOilAddModal() {
+  if (!hasRole('admin', 'branch_tech', 'center_head', 'shift_tech')) return;
+  const c = getCenter();
+  showModal(`تسجيل إضافة زيت (محرك قديم) – ${c.name}`, `
+    <form onsubmit="saveOilAdd(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="font-bold">المحرك</label><select id="oaEngine" class="w-full border-2 rounded-xl p-2.5">${engineOptionsHtml()}</select></div>
+      <div><label class="font-bold">التاريخ</label><input id="oaDate" type="date" value="${new Date().toISOString().slice(0, 10)}" required class="w-full border-2 rounded-xl p-2.5"></div>
+      <div><label class="font-bold">كمية الزيت المضافة (لتر)</label><input id="oaQty" type="number" min="0.5" step="0.5" required class="w-full border-2 rounded-xl p-2.5"></div>
+      <div><label class="font-bold">ملاحظات</label><input id="oaNote" type="text" placeholder="مثال: تعبئة نقص زيت دوري" class="w-full border-2 rounded-xl p-2.5"></div>
+      <button type="submit" class="sm:col-span-2 touch-btn bg-amber-600 text-white py-3 rounded-xl font-bold">💾 حفظ إضافة الزيت</button>
+    </form>`);
+}
+
+function saveOilAdd(e) {
+  e.preventDefault();
+  if (!hasRole('admin', 'branch_tech', 'center_head', 'shift_tech')) return;
+  const c = getCenter();
+  const rec = {
+    date: document.getElementById('oaDate').value,
+    engine: document.getElementById('oaEngine').value,
+    qty: Number(document.getElementById('oaQty').value) || 0,
+    note: document.getElementById('oaNote').value,
+    by: currentUser.fullName
+  };
+  if (!Array.isArray(c.oilAdditions)) c.oilAdditions = [];
+  c.oilAdditions.unshift(rec);
+  addAudit('إضافة زيت', `${rec.engine}: ${rec.qty} لتر | ${rec.date}`, c.id, c.name);
+  saveState(); closeModal(); renderAll();
+}
+
+function deleteOilRecord(kind, idx) {
+  if (!hasRole('admin', 'branch_tech', 'center_head', 'shift_tech')) return;
+  const c = getCenter();
+  const arr = kind === 'change' ? c.oilChanges : c.oilAdditions;
+  if (!arr || !arr[idx]) return;
+  if (!confirm('حذف هذا السجل؟')) return;
+  const rec = arr.splice(idx, 1)[0];
+  addAudit(kind === 'change' ? 'حذف سجل تبديل زيت' : 'حذف سجل إضافة زيت', `${rec.engine} | ${rec.date}`, c.id, c.name);
+  saveState(); renderAll();
+}
+
+function renderOilAlertsPanel() {
+  const panel = document.getElementById('oilAlertsPanel');
+  if (!panel) return;
+  const all = state.oilAlerts || [];
+  const list = hasGlobalScope() ? all : all.filter(a => canAccessCenter(a.centerId));
+  const unread = list.filter(a => !a.read);
+  const active = unread.length ? unread : list.slice(0, 3);
+  if (!active.length) {
+    panel.innerHTML = `<div class="text-xs text-slate-500">🛢️ لا توجد إشعارات موعد تبديل الزيت حالياً.</div>`;
+    return;
+  }
+  panel.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rose-200 pb-2">
+      <div class="flex items-center gap-2">
+        <span>🛢️</span>
+        <span class="font-extrabold text-sm text-rose-900">إشعارات موعد تبديل الزيت</span>
+        ${unread.length ? `<span class="bg-rose-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">${unread.length} جديد</span>` : ''}
+      </div>
+      ${unread.length ? `<button onclick="markAllOilAlertsRead()" class="text-teal-700 font-bold hover:underline text-xs">✓ تحديد كمقروء</button>` : ''}
+    </div>
+    <div class="space-y-2 max-h-40 overflow-y-auto scroll-thin">
+      ${active.map(a => `
+        <div class="p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${a.read ? 'bg-slate-50 border-slate-200' : 'bg-rose-50 border-rose-300'}">
+          <div class="font-bold text-slate-800">${!a.read ? '<span class="inline-block w-2 h-2 rounded-full bg-rose-500 ml-1"></span>' : ''}${esc(a.text || `مركز ${a.centerName}: المحرك ${a.engine} بلغ ${a.hours} ساعة`)}</div>
+          <button onclick="changeGlobalCenter('${a.centerId}'); switchView('oil')" class="bg-white border border-slate-300 px-2.5 py-1.5 rounded-lg font-bold">🛢️ صفحة الزيوت</button>
+        </div>`).join('')}
+    </div>`;
+}
+function markAllOilAlertsRead() {
+  (state.oilAlerts || []).forEach(a => { if (canAccessCenter(a.centerId)) a.read = true; });
+  saveState(); renderAll();
+}
+
+// ---------- المتعهدون ----------
+function getContractor(id) {
+  return (state.contractors || []).find(x => String(x.id) === String(id)) || null;
+}
+function renderContractors() {
+  const canEdit = hasRole('admin', 'branch_tech');
+  document.getElementById('btnNewContractor')?.classList.toggle('hidden', !canEdit);
+  const list = state.contractors || [];
+  const sel = document.getElementById('contractorSelect');
+  if (sel) {
+    const prev = sel.value;
+    sel.innerHTML = list.length
+      ? `<option value="">-- اختر المتعهد من القائمة --</option>` + list.map(x => `<option value="${esc(x.id)}">${esc(x.name)}${x.phone ? ' – ' + esc(x.phone) : ''}${x.isActive === false ? ' (غير فعّال)' : ''}</option>`).join('')
+      : `<option value="">لا يوجد متعهدون مسجلون بعد</option>`;
+    if (prev && list.some(x => String(x.id) === String(prev))) sel.value = prev;
+    renderContractorDetails(sel.value);
+  }
+
+  const side = document.getElementById('sidebarContractorsList');
+  if (side) {
+    side.innerHTML = list.length ? list.map(x => `
+      <button onclick="showContractorDetails('${esc(x.id)}')" class="w-full text-right px-2.5 py-1.5 rounded-lg hover:bg-teal-50 border border-slate-100 bg-slate-50">
+        <div class="font-bold text-slate-800 truncate">👷 ${esc(x.name)}</div>
+        <div class="text-[10px] text-teal-700 font-bold" dir="ltr">📞 ${esc(x.phone || '-')}</div>
+      </button>`).join('') : `<div class="text-slate-400 text-[11px] px-3 py-1">لا يوجد متعهدون</div>`;
+  }
+}
+function renderContractorDetails(id) {
+  const box = document.getElementById('contractorDetailsBox');
+  if (!box) return;
+  const x = getContractor(id);
+  if (!x) {
+    box.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-slate-400 border border-slate-200">اختر متعهداً من القائمة المنسدلة أعلاه لعرض بياناته الكاملة.</div>`;
+    return;
+  }
+  const canEdit = hasRole('admin', 'branch_tech');
+  box.innerHTML = `
+    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+      <div class="flex items-center justify-between">
+        <div class="font-extrabold text-teal-900 text-base">👷 ${esc(x.name)}</div>
+        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${x.isActive === false ? 'bg-slate-200 text-slate-600' : 'bg-emerald-100 text-emerald-700'}">${x.isActive === false ? 'غير فعّال' : 'فعّال'}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div class="bg-slate-50 rounded-xl p-2.5">📞 الهاتف: <a href="tel:${esc(x.phone)}" class="font-extrabold text-teal-800 underline" dir="ltr">${esc(x.phone || '-')}</a></div>
+        <div class="bg-slate-50 rounded-xl p-2.5">الاختصاص: <b>${esc(x.specialty || '-')}</b></div>
+        <div class="bg-slate-50 rounded-xl p-2.5">العنوان: ${esc(x.address || '-')}</div>
+        <div class="bg-slate-50 rounded-xl p-2.5">المعرف: <b>${esc(x.id)}</b></div>
+      </div>
+      ${x.notes ? `<div class="bg-slate-50 rounded-xl p-2.5">الملاحظات: ${esc(x.notes)}</div>` : ''}
+      <div class="flex flex-wrap gap-2 pt-1">
+        <a href="tel:${esc(x.phone)}" class="flex-1 text-center bg-teal-700 text-white py-2 rounded-xl font-bold">📞 اتصال</a>
+        ${canEdit ? `<button onclick="openContractorModal('${esc(x.id)}')" class="flex-1 bg-teal-50 border border-teal-200 text-teal-800 py-2 rounded-xl font-bold">✏️ تعديل</button>
+        <button onclick="deleteContractor('${esc(x.id)}')" class="bg-rose-50 border border-rose-200 text-rose-600 px-4 py-2 rounded-xl font-bold">🗑️ حذف</button>` : ''}
+      </div>
+    </div>`;
+}
+function showContractorDetails(id) {
+  const x = getContractor(id);
+  if (!x) return;
+  showModal(`بيانات المتعهد – ${x.name}`, `
+    <div class="space-y-2 text-xs">
+      <div class="text-base font-extrabold text-teal-900">${esc(x.name)}</div>
+      <div>📞 الهاتف: <a href="tel:${esc(x.phone)}" class="font-extrabold text-teal-800 underline" dir="ltr">${esc(x.phone || '-')}</a></div>
+      <div>الاختصاص: <b>${esc(x.specialty || '-')}</b></div>
+      <div>العنوان: ${esc(x.address || '-')}</div>
+      <div>الحالة: <b>${x.isActive === false ? 'غير فعّال' : 'فعّال'}</b></div>
+      ${x.notes ? `<div class="bg-slate-50 rounded-xl p-2.5">${esc(x.notes)}</div>` : ''}
+      <div class="flex gap-2 pt-2">
+        <a href="tel:${esc(x.phone)}" class="flex-1 text-center bg-teal-700 text-white py-2.5 rounded-xl font-bold">📞 اتصال</a>
+        ${hasRole('admin', 'branch_tech') ? `<button onclick="closeModal(); openContractorModal('${esc(x.id)}')" class="flex-1 bg-slate-100 border py-2.5 rounded-xl font-bold">✏️ تعديل</button>` : ''}
+      </div>
+    </div>`);
+}
+function openContractorModal(id = null) {
+  if (!hasRole('admin', 'branch_tech')) return;
+  const x = id ? getContractor(id) : null;
+  showModal(x ? `تعديل بيانات المتعهد – ${x.name}` : 'إضافة متعهد جديد', `
+    <form onsubmit="saveContractor(event, ${x ? `'${esc(x.id)}'` : 'null'})" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="font-bold">اسم المتعهد</label><input id="ctName" value="${x ? esc(x.name) : ''}" required class="w-full border-2 rounded-xl p-2.5"></div>
+      <div><label class="font-bold">رقم الهاتف</label><input id="ctPhone" value="${x ? esc(x.phone) : ''}" required class="w-full border-2 rounded-xl p-2.5" dir="ltr"></div>
+      <div><label class="font-bold">الاختصاص</label><input id="ctSpecialty" value="${x ? esc(x.specialty) : ''}" placeholder="مثال: إصلاح محركات ديزل" class="w-full border-2 rounded-xl p-2.5"></div>
+      <div><label class="font-bold">العنوان</label><input id="ctAddress" value="${x ? esc(x.address) : ''}" class="w-full border-2 rounded-xl p-2.5"></div>
+      <div class="sm:col-span-2"><label class="font-bold">ملاحظات / بيانات كاملة</label><textarea id="ctNotes" rows="2" class="w-full border-2 rounded-xl p-2.5">${x ? esc(x.notes) : ''}</textarea></div>
+      <label class="sm:col-span-2 flex items-center gap-2 font-bold"><input id="ctActive" type="checkbox" ${!x || x.isActive !== false ? 'checked' : ''} class="w-4 h-4"> متعهد فعّال</label>
+      <button type="submit" class="sm:col-span-2 touch-btn bg-teal-700 text-white py-3 rounded-xl font-bold">💾 حفظ</button>
+    </form>`);
+}
+function saveContractor(e, id) {
+  e.preventDefault();
+  if (!hasRole('admin', 'branch_tech')) return;
+  if (!Array.isArray(state.contractors)) state.contractors = [];
+  const data = {
+    name: document.getElementById('ctName').value.trim(),
+    phone: document.getElementById('ctPhone').value.trim(),
+    specialty: document.getElementById('ctSpecialty').value.trim(),
+    address: document.getElementById('ctAddress').value.trim(),
+    notes: document.getElementById('ctNotes').value.trim(),
+    isActive: document.getElementById('ctActive').checked
+  };
+  if (id) {
+    const x = getContractor(id);
+    if (x) Object.assign(x, data);
+    addAudit('تعديل متعهد', `المتعهد: ${data.name} – ${data.phone}`);
+  } else {
+    data.id = 'C-' + Date.now();
+    state.contractors.push(data);
+    addAudit('إضافة متعهد', `المتعهد: ${data.name} – ${data.phone}`);
+  }
+  saveState(); closeModal(); renderAll();
+  const savedId = id || (state.contractors[state.contractors.length - 1] || {}).id;
+  const sel = document.getElementById('contractorSelect');
+  if (sel && savedId) { sel.value = savedId; renderContractorDetails(savedId); }
+}
+function deleteContractor(id) {
+  if (!hasRole('admin', 'branch_tech')) return;
+  const x = getContractor(id);
+  if (!x || !confirm(`حذف المتعهد ${x.name}؟`)) return;
+  state.contractors = state.contractors.filter(c => String(c.id) !== String(id));
+  addAudit('حذف متعهد', `المتعهد: ${x.name}`);
+  saveState(); renderAll();
+}
+
+// ---------- الطلبات ----------
+function statusBadgeClass(st) {
+  if (st === 'مؤرشف') return 'bg-emerald-100 text-emerald-800';
+  if (st === 'مرفوض') return 'bg-rose-100 text-rose-700';
+  if (st === 'قيد انتظار المستودع') return 'bg-blue-100 text-blue-800';
+  if (st === 'بانتظار الكشف من المتعهد') return 'bg-purple-100 text-purple-800';
+  if (st === 'جديد') return 'bg-amber-100 text-amber-900';
+  return 'bg-slate-100 text-slate-700';
+}
+function pushReqHistory(req, note) {
+  if (!Array.isArray(req.history)) req.history = [];
+  req.history.push({
+    time: nowStamp(),
+    by: currentUser ? currentUser.fullName : 'النظام',
+    role: currentUser ? (ROLE_LABELS[currentUser.role] || currentUser.role) : '',
+    status: req.status,
+    note: note || ''
+  });
+}
+function canManageRequests() { return hasRole('admin', 'branch_tech', 'warehouse_head', 'center_head'); }
+function canBranchAct() { return hasRole('admin', 'branch_tech'); }
+function canWarehouseAct() { return hasRole('admin', 'branch_tech', 'warehouse_head'); }
+function canCenterAct() { return hasRole('admin', 'center_head'); }
+function getReqById(id) { return (state.maintenanceRequests || []).find(r => r.id === id); }
+
+const REQ_STATUS_BADGE = {
+  'جديد': 'bg-sky-50 text-sky-700 border-sky-300',
+  'بانتظار الكشف من المتعهد': 'bg-amber-50 text-amber-700 border-amber-300',
+  'قيد انتظار المستودع': 'bg-emerald-50 text-emerald-700 border-emerald-300',
+  'بانتظار رئيس المركز': 'bg-teal-50 text-teal-700 border-teal-300',
+  'بانتظار رئيس الشعبة': 'bg-green-50 text-green-700 border-green-300',
+  'قيد الشراء والتزويد': 'bg-yellow-50 text-yellow-800 border-yellow-300',
+  'مؤرشف': 'bg-slate-100 text-slate-600 border-slate-300',
+  'مرفوض': 'bg-rose-50 text-rose-700 border-rose-300'
+};
+const REQ_STATUS_OPEN = {};
+function reqStatusToggled(key, open) { REQ_STATUS_OPEN[key] = open; }
+const REQ_CENTER_OPEN = {};
+function reqCenterToggled(key, open) { REQ_CENTER_OPEN[key] = open; }
+function reqCenterName(r) { return (r.center || 'غير محدد').trim() || 'غير محدد'; }
+function reqRespStatuses(role) {
+  if (role === 'branch_tech') return ['جديد', 'بانتظار رئيس الشعبة', 'قيد الشراء والتزويد'];
+  if (role === 'center_head') return ['بانتظار الكشف من المتعهد', 'بانتظار رئيس المركز'];
+  if (role === 'warehouse_head') return ['قيد انتظار المستودع'];
+  return [];
+}
+function reqRespLabel(role) {
+  if (role === 'branch_tech') return 'رئيس الشعبة: تحديد المتعهد وتجهيز الشراء والتزويد';
+  if (role === 'center_head') return 'رئيس المركز: الكشف والنموذج النهائي';
+  if (role === 'warehouse_head') return 'رئيس المستودع: فحص المتوفر وغير المتوفر';
+  if (role === 'admin') return 'مسؤول الشعبة: جميع الطلبات';
+  if (role === 'observer') return 'المراقب: عرض فقط';
+  return 'لا توجد طلبات مسندة إلى دورك';
+}
+function isReqForMe(r) {
+  if (!currentUser) return false;
+  if (['admin', 'observer'].includes(currentUser.role)) return true;
+  if (!canAccessCenter(r.centerId)) return false;
+  if (r.status === 'مؤرشف' || r.status === 'مرفوض') return true;
+  return reqRespStatuses(currentUser.role).includes(r.status);
+}
+function reqMatchesSearch(r, q) {
+  if (!q) return true;
+  const txt = normalizeAr([
+    r.id, r.center, r.type, r.items, r.status, r.contractorName, r.contractorPhone,
+    r.warehouseAvailable, r.warehouseUnavailable, r.warehouseNote, r.finalForm,
+    (r.history || []).map(h => h.note).join(' ')
+  ].join(' '));
+  return txt.includes(q);
+}
+
+function renderRequests() {
+  const reqs = state.maintenanceRequests || [];
+  const searchEl = document.getElementById('reqSearchInput');
+  const q = normalizeAr(searchEl ? searchEl.value.trim() : '');
+
+  // كل حساب يرى فقط الطلبات المسندة إليه (حسب دوره والمراكز المسموحة له)
+  const scoped = hasGlobalScope() ? reqs : reqs.filter(r => canAccessCenter(r.centerId));
+  const mine = scoped.filter(r => isReqForMe(r));
+  const list = mine.filter(r => reqMatchesSearch(r, q));
+
+  const badge = document.getElementById('sidebarReqBadge');
+  const newCount = mine.filter(r => r.status === 'جديد').length;
+  if (badge) { badge.textContent = newCount; badge.classList.toggle('hidden', newCount === 0); }
+
+  document.getElementById('btnNewReq')?.classList.toggle('hidden', !hasRole('admin', 'branch_tech', 'center_head'));
+
+  const wrap = document.getElementById('requestsList');
+  if (!wrap) return;
+  wrap.innerHTML = REQUEST_STATUSES.map(st => {
+    const items = list.filter(r => r.status === st);
+    const open = REQ_STATUS_OPEN[st] === true;
+    return `
+      <details ${open ? 'open' : ''} data-k="${esc(st)}" ontoggle="reqStatusToggled(this.dataset.k, this.open)" class="req-status-group bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <summary class="cursor-pointer select-none px-3 py-3.5 flex items-center gap-2">
+          <span class="req-chev text-slate-500 text-xl font-bold leading-none w-5 text-center transition-transform">‹</span>
+          <span class="px-3 py-1.5 rounded-md border text-sm font-extrabold ${REQ_STATUS_BADGE[st] || 'bg-slate-100 text-slate-700 border-slate-300'}">${st}</span>
+          <span class="text-slate-500 text-sm font-bold">(${items.length})</span>
+          <span class="flex-1 h-px bg-slate-200"></span>
+        </summary>
+        <div class="p-3 border-t border-slate-100 space-y-3">
+          ${items.length ? renderReqCenterGroups(st, items) : `<div class="bg-slate-50 rounded-xl p-4 text-center text-xs text-slate-400">لا توجد طلبات في هذه الحالة${q ? ' لنتيجة البحث' : ''}.</div>`}
+        </div>
+      </details>`;
+  }).join('');
+}
+
+function renderReqCenterGroups(status, items) {
+  const groups = new Map();
+  items.forEach(r => {
+    const name = reqCenterName(r);
+    if (!groups.has(name)) groups.set(name, []);
+    groups.get(name).push(r);
+  });
+  return [...groups.entries()].map(([center, rows]) => {
+    const key = status + '||' + center;
+    const open = REQ_CENTER_OPEN[key] === true;
+    return `
+      <details ${open ? 'open' : ''} data-k="${esc(key)}" ontoggle="reqCenterToggled(this.dataset.k, this.open)" class="req-center-group bg-slate-50 rounded-xl border border-slate-200 overflow-hidden">
+        <summary class="cursor-pointer select-none px-3 py-3 flex items-center gap-2">
+          <span class="req-chev text-slate-500 text-xl font-bold leading-none w-5 text-center transition-transform">‹</span>
+          <span class="font-extrabold text-teal-900 text-sm">مركز ${esc(center)}</span>
+          <span class="text-slate-500 text-xs font-bold">(${rows.length})</span>
+          <span class="flex-1 h-px bg-slate-200"></span>
+        </summary>
+        <div class="p-3 border-t border-slate-200 space-y-3">
+          ${rows.map(r => renderRequestCard(r)).join('')}
+        </div>
+      </details>`;
+  }).join('');
+}
+
+function renderRequestCard(r) {
+  const canStatus = canManageRequests();
+  const contractorLabel = r.contractorName
+    ? `👷 المتعهد: <b>${esc(r.contractorName)}</b>${r.contractorPhone ? ` – <a href="tel:${esc(r.contractorPhone)}" class="text-teal-700 underline font-bold" dir="ltr">${esc(r.contractorPhone)}</a>` : ''}`
+    : '';
+  const activeContractors = (state.contractors || []).filter(x => x.isActive !== false);
+
+  const historyHtml = (r.history || []).map(h => `
+    <div class="flex gap-2 items-start text-[11px]">
+      <span class="w-2 h-2 rounded-full bg-teal-600 mt-1.5 shrink-0"></span>
+      <div>
+        <span class="font-bold text-slate-700">${esc(h.status)}</span>
+        <span class="text-slate-500"> • ${esc(h.time)} • ${esc(h.by)} (${esc(h.role)})</span>
+        ${h.note ? `<div class="text-slate-600">${esc(h.note)}</div>` : ''}
+      </div>
+    </div>`).join('') || `<div class="text-[11px] text-slate-400">لا يوجد سجل خطوات بعد.</div>`;
+
+  let actions = '';
+  if (r.status === 'جديد' && canBranchAct()) {
+    actions += `
+      <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 space-y-2">
+        <div class="font-bold text-indigo-900">⚖️ قرار رئيس الشعبة</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-end">
+          <div>
+            <label class="block font-bold mb-1">تحديد المتعهد للكشف على العطل</label>
+            <select id="reqContractor-${r.id}" class="w-full border-2 border-indigo-200 rounded-xl p-2 bg-white">
+              <option value="">-- اختر المتعهد --</option>
+              ${activeContractors.map(x => `<option value="${esc(x.id)}">${esc(x.name)} (${esc(x.phone || '')})</option>`).join('')}
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="branchAssignContractor('${r.id}')" class="flex-1 touch-btn bg-indigo-700 hover:bg-indigo-800 text-white px-3 py-2 rounded-xl font-bold">✔ موافق – إرسال إلى المتعهد</button>
+            <button onclick="branchSendToWarehouse('${r.id}')" class="flex-1 touch-btn bg-sky-700 hover:bg-sky-800 text-white px-3 py-2 rounded-xl font-bold">↪ تحويل مباشر إلى المستودع</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  if (r.status === 'قيد انتظار المستودع' && canWarehouseAct()) {
+    actions += `
+      <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2">
+        <div class="font-bold text-sky-900">🏬 فحص المستودع</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div><label class="block font-bold mb-1">المواد المتوفرة</label><textarea id="whAvail-${r.id}" rows="2" class="w-full border-2 border-sky-200 rounded-xl p-2 bg-white">${esc(r.warehouseAvailable || '')}</textarea></div>
+          <div><label class="block font-bold mb-1">المواد غير المتوفرة</label><textarea id="whUnavail-${r.id}" rows="2" class="w-full border-2 border-sky-200 rounded-xl p-2 bg-white">${esc(r.warehouseUnavailable || '')}</textarea></div>
+        </div>
+        <div><label class="block font-bold mb-1">ملاحظة رئيس المستودع</label><input id="whNote-${r.id}" value="${esc(r.warehouseNote || '')}" class="w-full border-2 border-sky-200 rounded-xl p-2 bg-white"></div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="saveWarehouseCheck('${r.id}','center')" class="flex-1 touch-btn bg-slate-800 text-white px-3 py-2 rounded-xl font-bold">↩ إعادة إلى رئيس المركز</button>
+          <button onclick="saveWarehouseCheck('${r.id}','branch')" class="flex-1 touch-btn bg-sky-700 text-white px-3 py-2 rounded-xl font-bold">↩ إعادة إلى رئيس الشعبة (المادة متوفرة)</button>
+        </div>
+      </div>`;
+  }
+  if (['بانتظار الكشف من المتعهد', 'بانتظار رئيس المركز'].includes(r.status) && canCenterAct()) {
+    actions += `
+      <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 space-y-2">
+        <div class="font-bold text-teal-900">📝 إجراء رئيس المركز</div>
+        <div class="flex flex-wrap gap-2">
+          ${r.status === 'بانتظار الكشف من المتعهد' ? `<button onclick="centerInspectionDone('${r.id}')" class="flex-1 touch-btn bg-teal-700 text-white px-3 py-2 rounded-xl font-bold">✅ تم الكشف – إرسال إلى المستودع</button>` : `<button onclick="centerSendToWarehouse('${r.id}')" class="flex-1 touch-btn bg-teal-700 text-white px-3 py-2 rounded-xl font-bold">↪ إرسال إلى المستودع</button>`}
+          <button onclick="openFinalFormModal('${r.id}')" class="flex-1 touch-btn bg-slate-800 text-white px-3 py-2 rounded-xl font-bold">📄 تعبئة النموذج النهائي وإرسال إلى رئيس الشعبة</button>
+        </div>
+      </div>`;
+  }
+  if (r.status === 'بانتظار رئيس الشعبة' && canBranchAct()) {
+    actions += `
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex flex-wrap gap-2 items-center">
+        <span class="font-bold text-amber-900 flex-1">📦 تجهيز طلب شراء / طلب تزويد للمستودع</span>
+        <button onclick="branchPrepareOrder('${r.id}')" class="touch-btn bg-amber-600 text-white px-3 py-2 rounded-xl font-bold">↪ بدء الشراء والتزويد</button>
+      </div>`;
+  }
+  if (r.status === 'قيد الشراء والتزويد' && canBranchAct()) {
+    actions += `
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap gap-2 items-center">
+        <span class="font-bold text-emerald-900 flex-1">🗂️ طلبات الشراء والتزويد جاهزة</span>
+        <button onclick="branchArchiveRequest('${r.id}')" class="touch-btn bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold">🗂️ إرسال إلى الأرشيف</button>
+      </div>`;
+  }
+
+  const statusSelect = canStatus
+    ? `<select onchange="updateMaintStage('${r.id}', this.value)" class="border-2 rounded-xl px-2.5 py-1.5 font-bold ${statusBadgeClass(r.status)}">${REQUEST_STATUSES.map(st => `<option ${r.status === st ? 'selected' : ''}>${st}</option>`).join('')}</select>`
+    : `<span class="px-2.5 py-1.5 rounded-xl font-bold ${statusBadgeClass(r.status)}">${esc(r.status)}</span>`;
+
+  return `
+    <div class="bg-white rounded-2xl p-4 border ${r.status === 'مؤرشف' ? 'border-emerald-200' : 'border-slate-200'} shadow-sm space-y-3 text-xs">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="font-extrabold text-teal-900 text-sm">${r.id} • ${esc(r.type)} – ${esc(r.center)}</div>
+          <div class="text-[11px] text-slate-500">أُنشئ: ${esc(r.createdAt || '-')}</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-slate-500 font-bold">حالة الطلب:</span>
+          ${statusSelect}
+        </div>
+      </div>
+      <div class="bg-slate-50 p-2.5 rounded-xl font-bold text-slate-800">${esc(r.items)}</div>
+      ${contractorLabel ? `<div class="text-[11px] text-slate-700">${contractorLabel}</div>` : ''}
+      ${(r.warehouseAvailable || r.warehouseUnavailable || r.warehouseNote) ? `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-sky-50 border border-sky-200 rounded-xl p-2.5">
+          <div><span class="text-slate-500">متوفر:</span> <b>${esc(r.warehouseAvailable || '-')}</b></div>
+          <div><span class="text-slate-500">غير متوفر:</span> <b>${esc(r.warehouseUnavailable || '-')}</b></div>
+          <div><span class="text-slate-500">ملاحظة:</span> <b>${esc(r.warehouseNote || '-')}</b></div>
+        </div>` : ''}
+      ${r.finalForm ? `<div class="bg-teal-50 border border-teal-200 rounded-xl p-2.5"><span class="font-bold">النموذج النهائي من رئيس المركز:</span> ${esc(r.finalForm)}</div>` : ''}
+      ${actions}
+      <div class="border-t pt-2 space-y-1.5">
+        <div class="font-bold text-slate-600">🧭 مسار خطوات الطلب:</div>
+        <div class="space-y-1.5 max-h-40 overflow-y-auto scroll-thin">${historyHtml}</div>
+      </div>
+      <div class="flex gap-2">
         <button onclick="printOfficialDoc('purchaseForm', '${r.id}')" class="bg-slate-100 border px-3 py-2 rounded-xl font-bold">📄 نموذج فـ</button>
       </div>
-    </div>`).join('');
+    </div>`;
+}
 
-  document.getElementById('maintenanceTableBody').innerHTML = list.map(r => `
-    <tr class="hover:bg-slate-50">
-      <td class="p-2.5 font-bold">${r.id}</td><td class="p-2.5 font-bold text-teal-800">${r.center}</td>
-      <td class="p-2.5">${r.type}</td><td class="p-2.5">${r.items}</td><td class="p-2.5 font-bold">${r.cost}</td>
-      <td class="p-2.5">
-        ${canUpdateStage
-          ? `<select onchange="updateMaintStage('${r.id}', this.value)" class="border rounded px-2 py-1 bg-amber-50 font-bold text-amber-900">${stages.map(st => `<option ${r.stage === st ? 'selected' : ''}>${st}</option>`).join('')}</select>`
-          : `<span class="px-2 py-1 rounded bg-amber-50 font-bold text-amber-900">${r.stage}</span>`}
-      </td>
-      <td class="p-2.5"><button onclick="printOfficialDoc('purchaseForm', '${r.id}')" class="text-teal-700 font-bold hover:underline">📄 نموذج فـ</button></td>
-    </tr>`).join('');
+function branchAssignContractor(reqId) {
+  if (!canBranchAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  const sel = document.getElementById('reqContractor-' + reqId);
+  const cid = sel ? sel.value : '';
+  const ct = getContractor(cid);
+  if (!ct) { alert('حدد المتعهد أولاً من القائمة المنسدلة.'); return; }
+  req.contractorId = ct.id;
+  req.contractorName = ct.name;
+  req.contractorPhone = ct.phone || '';
+  req.status = 'بانتظار الكشف من المتعهد';
+  pushReqHistory(req, `موافقة رئيس الشعبة – تحديد المتعهد ${ct.name} (${ct.phone || ''}) للكشف على العطل`);
+  addAudit('موافقة وتحويل طلب إلى متعهد', `${req.id}: المتعهد ${ct.name}`, req.centerId, req.center);
+  saveState(); renderAll();
+}
+function branchSendToWarehouse(reqId) {
+  if (!canBranchAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.status = 'قيد انتظار المستودع';
+  pushReqHistory(req, 'تحويل مباشر من رئيس الشعبة إلى المستودع');
+  addAudit('تحويل طلب إلى المستودع', `${req.id}: تحويل مباشر`, req.centerId, req.center);
+  saveState(); renderAll();
+}
+function saveWarehouseCheck(reqId, dest) {
+  if (!canWarehouseAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.warehouseAvailable = document.getElementById('whAvail-' + reqId).value.trim();
+  req.warehouseUnavailable = document.getElementById('whUnavail-' + reqId).value.trim();
+  req.warehouseNote = document.getElementById('whNote-' + reqId).value.trim();
+  if (!req.warehouseAvailable && !req.warehouseUnavailable) { alert('أدخل المواد المتوفرة أو غير المتوفرة.'); return; }
+  req.status = dest === 'branch' ? 'بانتظار رئيس الشعبة' : 'بانتظار رئيس المركز';
+  pushReqHistory(req, `فحص المستودع: متوفر (${req.warehouseAvailable || '-'}) | غير متوفر (${req.warehouseUnavailable || '-'})${req.warehouseNote ? ' | ' + req.warehouseNote : ''} – ${dest === 'branch' ? 'أعيد إلى رئيس الشعبة لتجهيز طلب التزويد' : 'أعيد إلى رئيس المركز'}`);
+  addAudit('فحص المستودع', `${req.id}: تم تسجيل المواد المتوفرة وغير المتوفرة`, req.centerId, req.center);
+  saveState(); renderAll();
+}
+function centerInspectionDone(reqId) {
+  if (!canCenterAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.status = 'قيد انتظار المستودع';
+  pushReqHistory(req, 'رئيس المركز: تم الكشف على العطل وتسجيل الاحتياج – إرسال إلى المستودع');
+  addAudit('إرسال طلب إلى المستودع', `${req.id}`, req.centerId, req.center);
+  saveState(); renderAll();
+}
+function centerSendToWarehouse(reqId) {
+  if (!canCenterAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.status = 'قيد انتظار المستودع';
+  pushReqHistory(req, 'رئيس المركز: إرسال الاحتياج إلى المستودع للتحقق من التوفر');
+  addAudit('إرسال طلب إلى المستودع', `${req.id}`, req.centerId, req.center);
+  saveState(); renderAll();
+}
+function openFinalFormModal(reqId) {
+  if (!canCenterAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  showModal(`النموذج النهائي – ${req.id}`, `
+    <form onsubmit="saveFinalForm(event, '${reqId}')" class="space-y-3">
+      <div class="bg-slate-50 rounded-xl p-2.5"><b>الطلب:</b> ${esc(req.type)} – ${esc(req.items)}</div>
+      ${req.warehouseAvailable || req.warehouseUnavailable ? `<div class="bg-sky-50 rounded-xl p-2.5 text-[11px]">المستودع: متوفر (${esc(req.warehouseAvailable || '-')}) | غير متوفر (${esc(req.warehouseUnavailable || '-')})</div>` : ''}
+      <div>
+        <label class="block font-bold mb-1">النموذج النهائي (ما أُخذ من المستودع وما شُرِي عن طريق المتعهد)</label>
+        <textarea id="ffText" rows="3" required class="w-full border-2 rounded-xl p-2.5" placeholder="مثال: من المستودع: ... | عن طريق المتعهد: ...">${esc(req.finalForm || '')}</textarea>
+      </div>
+      <button type="submit" class="w-full touch-btn bg-teal-700 text-white py-3 rounded-xl font-bold">💾 إرسال إلى رئيس الشعبة</button>
+    </form>`);
+}
+function saveFinalForm(e, reqId) {
+  e.preventDefault();
+  if (!canCenterAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.finalForm = document.getElementById('ffText').value.trim();
+  req.status = 'بانتظار رئيس الشعبة';
+  pushReqHistory(req, `رئيس المركز: تعبئة النموذج النهائي – ${req.finalForm}`);
+  addAudit('تعبئة النموذج النهائي للطلب', `${req.id}`, req.centerId, req.center);
+  saveState(); closeModal(); renderAll();
+}
+function branchPrepareOrder(reqId) {
+  if (!canBranchAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.status = 'قيد الشراء والتزويد';
+  pushReqHistory(req, 'رئيس الشعبة: بدء إعداد طلبات الشراء وطلبات التزويد للمستودع');
+  addAudit('بدء طلبات الشراء والتزويد', `${req.id}`, req.centerId, req.center);
+  saveState(); renderAll();
+}
+function branchArchiveRequest(reqId) {
+  if (!canBranchAct()) return;
+  const req = getReqById(reqId);
+  if (!req) return;
+  req.status = 'مؤرشف';
+  pushReqHistory(req, 'رئيس الشعبة: إرسال الطلب إلى الأرشيف');
+  addAudit('أرشفة طلب', `${req.id}`, req.centerId, req.center);
+  saveState(); renderAll();
 }
 
 function updateMaintStage(reqId, stage) {
-  if (!hasRole('admin', 'branch_tech', 'observer')) return;
-  const req = state.maintenanceRequests.find(r => r.id === reqId);
+  if (!canManageRequests()) return;
+  const req = getReqById(reqId);
   if (!req) return;
-  const old = req.stage;
-  req.stage = stage;
-  addAudit('تغيير مرحلة طلب صيانة', `${req.id}: من "${old}" إلى "${stage}"`, req.centerId || '', req.center);
+  if (!REQUEST_STATUSES.includes(stage)) return;
+  const old = req.status;
+  if (old === stage) return;
+  req.status = stage;
+  pushReqHistory(req, `تغيير الحالة من "${old}" إلى "${stage}"`);
+  addAudit('تغيير حالة طلب', `${req.id}: من "${old}" إلى "${stage}"`, req.centerId || '', req.center || '');
   saveState(); renderAll();
 }
 
 function openMaintenanceModal() {
   if (!hasRole('admin', 'branch_tech', 'center_head')) return;
   const c = getCenter();
-  showModal('طلب شراء / إصلاح جديد (نموذج فـ)', `
+  showModal('طلب شراء / صيانة جديد (نموذج فـ)', `
     <form onsubmit="saveMaintenanceReq(event)" class="space-y-3">
-      <div><label class="font-bold">المركز</label><input id="mCenter" value="${c.name}" class="w-full border-2 rounded-xl p-2.5" required readonly></div>
-      <div><label class="font-bold">النوع</label><select id="mType" class="w-full border-2 rounded-xl p-2.5"><option>شراء</option><option>إصلاح</option></select></div>
+      <div><label class="font-bold">المركز</label><input id="mCenter" value="${esc(c.name)}" class="w-full border-2 rounded-xl p-2.5" required readonly></div>
+      <div><label class="font-bold">النوع</label><select id="mType" class="w-full border-2 rounded-xl p-2.5"><option>شراء</option><option>صيانة</option></select></div>
       <div><label class="font-bold">بيان المواد / الأعمال</label><textarea id="mItems" rows="2" class="w-full border-2 rounded-xl p-2.5" required placeholder="مثال: تبديل فلاتر + صيانة طارئة"></textarea></div>
-      <div><label class="font-bold">القيمة التقديرية</label><input id="mCost" value="3,500,000 ل.س" class="w-full border-2 rounded-xl p-2.5"></div>
-      <button type="submit" class="w-full touch-btn bg-teal-700 text-white py-2.5 rounded-xl font-bold">رفع الطلب</button>
+      <button type="submit" class="w-full touch-btn bg-teal-700 text-white py-2.5 rounded-xl font-bold">رفع الطلب إلى رئيس الشعبة</button>
     </form>`);
 }
 
 function saveMaintenanceReq(e) {
   e.preventDefault();
   const c = getCenter();
-  const id = 'REQ-2026-' + (state.maintenanceRequests.length + 1).toString().padStart(2, '0');
-  const items = document.getElementById('mItems').value;
-  state.maintenanceRequests.unshift({
+  const maxNum = (state.maintenanceRequests || []).reduce((m, r) => {
+    const n = parseInt(String(r.id).replace(/\D/g, '').slice(-2), 10) || 0;
+    return Math.max(m, n);
+  }, 0);
+  const id = 'REQ-2026-' + (maxNum + 1).toString().padStart(2, '0');
+  const items = document.getElementById('mItems').value.trim();
+  const req = {
     id, centerId: c.id, center: c.name, type: document.getElementById('mType').value,
-    items, cost: document.getElementById('mCost').value, stage: 'طلب رئيس المركز'
-  });
+    items, status: 'جديد', createdAt: nowStamp(),
+    contractorId: null, contractorName: '', contractorPhone: '',
+    warehouseAvailable: '', warehouseUnavailable: '', warehouseNote: '', finalForm: '',
+    history: []
+  };
+  pushReqHistory(req, 'رئيس المركز: رفع الطلب');
+  if (!Array.isArray(state.maintenanceRequests)) state.maintenanceRequests = [];
+  state.maintenanceRequests.unshift(req);
   addAudit('رفع طلب صيانة/شراء', `${id}: ${items}`, c.id, c.name);
   saveState(); closeModal(); renderAll();
 }
@@ -2418,7 +3528,7 @@ function printOfficialDoc(type, reqId = null) {
         <p>بتاريخ ____ / ____ / 2026 قامت اللجنة المسؤولة عن استلام الأعمال فنياً بمعاينة القطع والأعمال المنفذة كما يلي:</p>
         <table class="w-full border-collapse border border-slate-700 text-center">
           <tr class="bg-slate-100"><th class="border border-slate-700 p-1">م</th><th class="border border-slate-700 p-1">بيان الأعمال</th><th class="border border-slate-700 p-1">الوحدة</th><th class="border border-slate-700 p-1">الكمية</th></tr>
-          <tr><td class="border border-slate-700 p-2">1</td><td class="border border-slate-700 p-2">صيانة وتبديل فلاتر وزيت محرك ${c.engines[0]?.brand || ''}</td><td class="border border-slate-700 p-2">مقطوع</td><td class="border border-slate-700 p-2">1</td></tr>
+          <tr><td class="border border-slate-700 p-2">1</td><td class="border border-slate-700 p-2">صيانة وتبديل فلاتر محرك ${c.engines[0]?.brand || ''}</td><td class="border border-slate-700 p-2">مقطوع</td><td class="border border-slate-700 p-2">1</td></tr>
         </table>
         <p>وبعد القيام بتجريب المحرك وتحميله كانت النتائج طبيعية وجيدة وهي صالحة فنياً للعمل والتركيب.</p>
         <div class="grid grid-cols-3 gap-4 pt-6 text-center font-bold">
@@ -2438,16 +3548,20 @@ function printOfficialDoc(type, reqId = null) {
         <div class="grid grid-cols-3 gap-4 pt-6 text-center font-bold"><div>الميكانيكي</div><div>المسؤول عن الآلية</div><div>أمين المستودع</div></div>
       </div>`;
   } else {
-    const req = state.maintenanceRequests.find(r => r.id === reqId) || state.maintenanceRequests[0];
+    const req = (state.maintenanceRequests || []).find(r => r.id === reqId) || (state.maintenanceRequests || [])[0];
+    if (!req) { alert('لا يوجد طلب للطباعة.'); return; }
     html = `
       <div class="border p-6 space-y-4">
-        <div class="text-center font-extrabold text-base">الشركة السورية للاتصالات – فرع اتصالات حمص (نموذج فـ / شراء - إصلاح)</div>
-        <div><strong>السيد مدير فرع اتصالات حمص:</strong> يرجى الموافقة على (${req.type}) ما يلي لمركز <strong>${req.center}</strong>:</div>
-        <div class="p-3 border bg-slate-50 font-bold">${req.items}</div>
-        <div>القيمة التقديرية: <strong>${req.cost}</strong> | المرحلة الحالية: <strong>${req.stage}</strong></div>
+        <div class="text-center font-extrabold text-base">الشركة السورية للاتصالات – فرع اتصالات حمص (نموذج فـ / شراء - صيانة)</div>
+        <div><strong>السيد مدير فرع اتصالات حمص:</strong> يرجى الموافقة على (${esc(req.type)}) ما يلي لمركز <strong>${esc(req.center)}</strong>:</div>
+        <div class="p-3 border bg-slate-50 font-bold">${esc(req.items)}</div>
+        ${req.contractorName ? `<div>المتعهد المكلف بالكشف: <strong>${esc(req.contractorName)}</strong> – هاتف: ${esc(req.contractorPhone || '-')}</div>` : ''}
+        ${(req.warehouseAvailable || req.warehouseUnavailable) ? `<div>المستودع: متوفر (${esc(req.warehouseAvailable || '-')}) | غير متوفر (${esc(req.warehouseUnavailable || '-')})</div>` : ''}
+        ${req.finalForm ? `<div>النموذج النهائي: <strong>${esc(req.finalForm)}</strong></div>` : ''}
+        <div>حالة الطلب: <strong>${esc(req.status)}</strong></div>
         <div class="grid grid-cols-2 gap-4 pt-6 font-bold text-center border-t">
-          <div>رئيس الدائرة / المركز</div><div>رئيس شعبة العقود والمشتريات</div>
-          <div>رئيس دائرة الشؤون المالية</div><div>مدير فرع اتصالات حمص (موافق / غير موافق)</div>
+          <div>رئيس المركز</div><div>رئيس شعبة القدرة</div>
+          <div>رئيس المستودع</div><div>مدير فرع اتصالات حمص (موافق / غير موافق)</div>
         </div>
       </div>`;
   }
@@ -2686,7 +3800,7 @@ function renderSettings() {
   const labels = {
     stations: 'الكازيات المكلفة', drivers: 'أسماء السائقين',
     engineBrands: 'شركات المحركات', batteryTypes: 'أنواع البطاريات',
-    maintenanceMaterials: 'مواد الصيانة والزيوت', calibTimes: 'أوقات تجربة المعايرة'
+    maintenanceMaterials: 'مواد الصيانة الدورية', oilTypes: 'أنواع الزيوت', calibTimes: 'أوقات تجربة المعايرة'
   };
   document.getElementById('settingsListsGrid').innerHTML = Object.keys(state.options).map(key => `
     <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-2">
@@ -2733,7 +3847,7 @@ function importFullBackupJSON(e) {
       const parsed = JSON.parse(ev.target.result);
       if (!parsed || !Array.isArray(parsed.centers) || !Array.isArray(parsed.users)) throw new Error();
       if (!confirm('سيتم استبدال البيانات الحالية بمحتوى النسخة الاحتياطية. هل أنت متأكد؟')) return;
-      state = parsed;
+      state = migrateState(parsed);
       addAudit('استعادة نسخة احتياطية', `تم استيراد الملف: ${file.name}`);
       saveState();
       currentUser = state.users.find(u => u.id === currentUser.id) || state.users[0];
@@ -2796,6 +3910,10 @@ window.onload = () => {
   if (savedUid) {
     const u = state.users.find(x => String(x.id) === String(savedUid) && x.isActive);
     if (u) { currentUser = u; enterApp(); }
+  }
+  fbStartSync();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 };
 </script>
