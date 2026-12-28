@@ -1528,24 +1528,33 @@ async function fbPushNow() {
       const arr = Array.isArray(state[key]) ? state[key] : [];
       const json = JSON.stringify(arr);
       if (json === fbLast[key]) continue;
-      const batch = fbDb.batch();
       const col = fbDb.collection(key);
       const ids = {};
+      const ops = [];
       arr.forEach((raw, i) => {
         const item = fbClean(raw);
         const docId = fbDocId(item.id, i);
         ids[docId] = true;
-        batch.set(col.doc(docId), Object.assign(item, { _ord: i }));
+        ops.push({ docId, item, ord: i });
       });
-      Object.keys(fbLastIds[key] || {}).forEach(docId => { if (!ids[docId]) batch.delete(col.doc(docId)); });
-      await batch.commit();
+      const delIds = Object.keys(fbLastIds[key] || {}).filter(docId => !ids[docId]);
+      // كل عنصر يُخزن كنص JSON لأن Firestore لا يقبل المصفوفات المتداخلة. والدفعات 400 مستند كحد أقصى.
+      const CHUNK = 400;
+      for (let s = 0; s < ops.length || s < delIds.length; s += CHUNK) {
+        const batch = fbDb.batch();
+        ops.slice(s, s + CHUNK).forEach(o => {
+          batch.set(col.doc(o.docId), { _ord: o.ord, _json: JSON.stringify(o.item) });
+        });
+        delIds.slice(s, s + CHUNK).forEach(docId => batch.delete(col.doc(docId)));
+        await batch.commit();
+      }
       fbLast[key] = json;
       fbLastIds[key] = ids;
     }
     const meta = fbMetaObj();
     const metaJson = JSON.stringify(meta);
     if (metaJson !== fbLast.meta) {
-      await fbDb.collection('meta').doc('config').set(meta);
+      await fbDb.collection('meta').doc('config').set({ _json: JSON.stringify(meta) });
       fbLast.meta = metaJson;
     }
   } catch (e) {
@@ -1576,9 +1585,16 @@ function fbOnSnapshot(key, snap) {
   const rows = [];
   const ids = {};
   snap.forEach(d => {
-    const item = d.data() || {};
-    const ord = typeof item._ord === 'number' ? item._ord : 0;
-    delete item._ord;
+    const raw = d.data() || {};
+    const ord = typeof raw._ord === 'number' ? raw._ord : 0;
+    let item;
+    if (typeof raw._json === 'string') {
+      try { item = JSON.parse(raw._json); } catch (e) { item = null; }
+    } else {
+      delete raw._ord;
+      item = raw;
+    }
+    if (!item) return;
     ids[d.id] = true;
     rows.push({ ord, item });
   });
@@ -1598,7 +1614,10 @@ function fbOnSnapshot(key, snap) {
 }
 function fbOnMeta(doc) {
   if (doc.exists) {
-    const data = doc.data() || {};
+    let data = doc.data() || {};
+    if (typeof data._json === 'string') {
+      try { data = JSON.parse(data._json) || {}; } catch (e) { data = {}; }
+    }
     const remote = {};
     FB_META_KEYS.forEach(k => { if (data[k] !== undefined && data[k] !== null) remote[k] = data[k]; });
     const remoteJson = fbCompareArr(null, remote);
