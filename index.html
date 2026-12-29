@@ -65,6 +65,7 @@
         <button type="button" onclick="fillDemo('akrad_shift')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>akrad_shift</b>: مناوب مركز</button>
         <button type="button" onclick="fillDemo('warehouse')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>warehouse</b>: رئيس المستودع</button>
         <button type="button" onclick="fillDemo('observer')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>observer</b>: الإدارة / المراقب (مدير الفرع / الشؤون المالية)</button>
+        <button type="button" onclick="fillDemo('ops_head')" class="text-right bg-white border rounded-lg px-2.5 py-1.5 hover:bg-teal-50"><b>ops_head</b>: رئيس دائرة التشغيل</button>
       </div>
     </div>
   </div>
@@ -921,7 +922,8 @@ function buildDefaultState() {
       { id: 4, username: 'akrad_shift', passHash: defaultHash, fullName: 'مناوب مركز اكراد الداسنية', role: 'shift_tech', centerIds: ['akrad'], isActive: true },
       { id: 5, username: 'hamidiya_head', passHash: defaultHash, fullName: 'إياد الحاج - رئيس مركز الحميدية', role: 'center_head', centerIds: ['hamidiya'], isActive: true },
       { id: 6, username: 'observer', passHash: defaultHash, fullName: 'مدير الفرع / الشؤون المالية', role: 'observer', centerIds: [], isActive: true },
-      { id: 7, username: 'warehouse', passHash: defaultHash, fullName: 'رئيس المستودع - فرع حمص', role: 'warehouse_head', centerIds: [], isActive: true }
+      { id: 7, username: 'warehouse', passHash: defaultHash, fullName: 'رئيس المستودع - فرع حمص', role: 'warehouse_head', centerIds: [], isActive: true },
+      { id: 8, username: 'ops_head', passHash: defaultHash, fullName: 'رئيس دائرة التشغيل', role: 'observer', centerIds: [], isActive: true }
     ],
     oilSettings: { changeHours: 150 },
     oilAlerts: [],
@@ -1433,6 +1435,9 @@ function migrateState(st) {
   });
   if (!st.users.find(u => u.username === 'warehouse')) {
     st.users.push({ id: Math.max(...st.users.map(u => Number(u.id) || 0)) + 1, username: 'warehouse', passHash: hashPass('123456'), fullName: 'رئيس المستودع - فرع حمص', role: 'warehouse_head', centerIds: [], isActive: true });
+  }
+  if (!st.users.find(u => u.username === 'ops_head')) {
+    st.users.push({ id: Math.max(...st.users.map(u => Number(u.id) || 0)) + 1, username: 'ops_head', passHash: hashPass('123456'), fullName: 'رئيس دائرة التشغيل', role: 'observer', centerIds: [], isActive: true });
   }
   const validStatuses = ['جديد', 'بانتظار الكشف من المتعهد', 'قيد انتظار المستودع', 'بانتظار رئيس المركز', 'بانتظار رئيس الشعبة', 'قيد الشراء والتزويد', 'مؤرشف', 'مرفوض'];
   const stamp = new Date().toISOString().slice(0, 10) + ' ' + new Date().toTimeString().slice(0, 5);
