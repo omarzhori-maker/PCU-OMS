@@ -1,5 +1,5 @@
 // Service Worker لتطبيق شعبة القدرة (PWA)
-const CACHE = 'pcu-oms-v8';
+const CACHE = 'pcu-oms-v9';
 const SHELL = [
   './',
   './index.html',
@@ -11,7 +11,9 @@ const SHELL = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
   );
 });
 
