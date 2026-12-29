@@ -1,12 +1,12 @@
 // Service Worker لتطبيق شعبة القدرة (PWA)
-const CACHE = 'pcu-oms-v9';
+const CACHE = 'pcu-oms-v10';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
   './firebase-config.js',
-  './icons/icon-round-192.png',
-  './icons/icon-round-512.png'
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', e => {
