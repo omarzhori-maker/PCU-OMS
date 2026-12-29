@@ -1,5 +1,5 @@
 // Service Worker لتطبيق شعبة القدرة (PWA)
-const CACHE = 'pcu-oms-v11';
+const CACHE = 'pcu-oms-v12';
 const SHELL = [
   './',
   './index.html',
